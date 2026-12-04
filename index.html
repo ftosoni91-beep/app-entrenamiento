@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Entrenamiento</title>
+<meta name="theme-color" content="#d42a2a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Entrenamiento">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool, clear and quick to use with sweaty hands between sets
+   IDEA a gym logbook coloured like competition plates (red 25, blue 20, yellow 15)
+   PICTURE the workout itself: exercise cards with set rows, last time and best mark
+   COLOUR white / night charcoal ground, plate red header field, blue for done, yellow for records
+   TYPE Barlow Condensed for titles and numbers + Inter for text
+   LAYOUT one phone column (max 760px) under a full-width red band; same on laptop */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#141619,#eef0f2);--soft:light-dark(#5b616b,#a3a9b3);--card:light-dark(#f3f4f6,#1c1f24);--line:light-dark(#dfe2e7,#2d3239);--red:light-dark(#d42a2a,#e0453f);--blue:light-dark(#1f5fd1,#5b8df0);--blueT:light-dark(#e3ecfc,#1b2a45);--yel:#f3c317;--yelT:light-dark(#fff6cf,#3a3216);--field:light-dark(#ffffff,#121417)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Inter,sans-serif;letter-spacing:-.01em}
+h1{font-size:clamp(34px,7vw,46px);line-height:1.05;margin:0}
+h2{font-size:26px;margin:0 0 10px;line-height:1.1}
+h3{font-size:22px;margin:0;line-height:1.1}
+button,input,textarea,select{font:inherit;color:inherit}
+input,textarea,select{font-size:16px;background:var(--field);border:1.5px solid var(--line);border-radius:10px;padding:9px 10px;width:100%}
+textarea{min-height:64px;resize:vertical}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button{cursor:pointer;border:0;background:none}
+.top{background:var(--red);color:#fff;padding:calc(14px + env(safe-area-inset-top,0px)) max(16px,4vw) 18px}
+.sync{font:500 13px Inter,sans-serif;opacity:.9;margin-left:6px;white-space:nowrap}
+.top .in{max-width:760px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.brand{font-family:"Barlow Condensed",sans-serif;font-size:24px;font-weight:700}
+.who{font-size:14px;opacity:.95;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.who button{background:rgba(255,255,255,.18);color:#fff;border-radius:999px;padding:8px 14px;min-height:40px;font-weight:600;font-size:14px}
+.who button:hover{background:rgba(255,255,255,.3)}
+main{max-width:760px;margin:0 auto;padding:18px max(16px,4vw)}
+.sub{color:var(--soft);margin:4px 0 0}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}
+.chip{flex:none;min-height:44px;padding:8px 16px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);font-weight:600;white-space:nowrap}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip .ok{color:var(--blue);margin-left:4px}
+.chip.on .ok{color:var(--yel)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.panel{background:var(--card);border-radius:16px;padding:16px;margin:14px 0}
+.lbl{font-size:14px;color:var(--soft);font-weight:600;margin:10px 0 6px;display:block}
+.rate{display:flex;gap:6px}
+.rate button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--field);font-weight:700}
+.rate button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.ex{border:1.5px solid var(--line);border-radius:18px;padding:16px;margin:14px 0;background:var(--bg)}
+.exh{display:flex;gap:12px;align-items:flex-start}
+.disc{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:700 22px "Barlow Condensed",sans-serif;color:#fff;box-shadow:inset 0 0 0 5px rgba(0,0,0,.18),inset 0 0 0 14px rgba(255,255,255,.08)}
+.c0{background:#d42a2a}.c1{background:#1f5fd1}.c2{background:#e0b000;color:#1a1a1a}.c3{background:#2e8b3e}
+.rx{margin:4px 0 0;color:var(--soft);font-size:15px}
+.rx b{color:var(--ink);font:700 19px "Barlow Condensed",sans-serif}
+.tip{margin:10px 0 0;font-size:15px;background:var(--card);border-radius:10px;padding:8px 10px}
+.ref{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px;margin:12px 0}
+.ref>div{background:var(--card);border-radius:12px;padding:8px 10px}
+.ref span{display:block;font-size:13px;color:var(--soft)}
+.ref b{font:700 18px/1.25 "Barlow Condensed",sans-serif}
+.ref .best{background:var(--yelT)}
+.vid{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:999px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;font-size:15px}
+.novid{font-size:14px;color:var(--soft)}
+.sets{margin-top:10px}
+.set{display:grid;grid-template-columns:34px minmax(0,1.2fr) minmax(0,1fr) minmax(0,.9fr) 48px;gap:6px;align-items:center;padding:5px 6px;border-radius:12px}
+.set.norir{grid-template-columns:34px minmax(0,1.2fr) minmax(0,1fr) 48px}
+.sc{grid-column:2/-1}.sc input{padding:6px 10px;font-size:16px}
+.lnk{color:var(--blue);font-weight:600;font-size:14px;padding:4px 0;min-height:32px}
+.set.h{font-size:13px;color:var(--soft);font-weight:600;padding-block:0}
+.set>span{font:700 18px "Barlow Condensed",sans-serif;text-align:center}
+.set input{text-align:center;font-weight:600}
+.set.done{background:var(--blueT)}
+.impb{grid-column:2/-1;font-size:13px;font-weight:600;color:light-dark(#1d7a32,#5fd17a)}.impb:empty{display:none}
+.set.imp{box-shadow:inset 0 0 0 2px light-dark(#2e9b48,#5fd17a)}
+.set.pr{background:var(--yelT);box-shadow:inset 0 0 0 2px var(--yel)}
+.sug{margin:10px 0 0;font-size:15px;background:var(--blueT);border-radius:10px;padding:8px 10px}
+.sug b{font:700 18px "Barlow Condensed",sans-serif}
+.set input::placeholder{opacity:.75}
+.chk{width:48px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--field);font-size:20px;font-weight:700;color:var(--soft)}
+.set.done .chk{background:var(--blue);border-color:var(--blue);color:#fff}
+.ex textarea{margin-top:10px}
+.btn{min-height:48px;padding:10px 18px;border-radius:12px;background:var(--red);color:#fff;font-weight:600}
+.btn.alt{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.btn.wide{width:100%;font-size:17px}
+.coach{background:var(--yelT);border-radius:14px;padding:12px 14px;margin:14px 0}
+.note{font-size:13px;color:var(--soft);margin:18px 0}
+.tabs{display:flex;flex-wrap:wrap;gap:2px 4px;border-bottom:1.5px solid var(--line);margin:14px 0 6px;overflow-x:auto}
+.tab{flex:none;min-height:44px;padding:8px 14px;font-weight:600;color:var(--soft);border-bottom:3px solid transparent;margin-bottom:-1.5px;white-space:nowrap}
+.tab.on{color:var(--ink);border-color:var(--red)}
+.sp{display:grid;grid-template-columns:34px repeat(3,minmax(0,1fr));gap:6px;align-items:center;max-width:460px}.sp.n2{grid-template-columns:34px repeat(2,minmax(0,1fr));max-width:320px}
+.sp span{font-size:13px;color:var(--soft);font-weight:600;text-align:center}.sp b{font:700 18px "Barlow Condensed",sans-serif;text-align:center}.sp input{text-align:center}
+.tgt{grid-column:2/-1;font-size:13px;color:var(--soft);margin:-2px 0 2px}
+.kgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;max-width:520px}.kgs span{display:block;font-size:13px;color:var(--soft);font-weight:600;text-align:center}.kgs input{text-align:center}
+.pe{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.pe label{font-size:13px;color:var(--soft);font-weight:600}
+.pe .w2{grid-column:span 2}.pe .w4{grid-column:1/-1}
+.mini{min-height:44px;min-width:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--field);font-weight:700}
+.list>button{display:block;width:100%;text-align:left;background:var(--card);border-radius:14px;padding:12px 14px;margin:8px 0}
+.list b{font:700 20px "Barlow Condensed",sans-serif}
+.tag{display:inline-block;font-size:13px;font-weight:600;border-radius:999px;padding:2px 9px;margin-left:6px;background:var(--yel);color:#1a1a1a;white-space:nowrap}
+.tag.b{background:var(--blue);color:#fff}
+.sheet{position:fixed;inset:0;background:rgba(10,12,15,.55);display:flex;justify-content:center;align-items:flex-end;z-index:20}
+.sheet[hidden]{display:none}
+.sheet .in{background:var(--bg);width:100%;max-width:760px;max-height:92%;overflow:auto;border-radius:20px 20px 0 0;padding:18px max(16px,3vw) 28px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:8px;margin:12px 0}
+.kpis div{background:var(--card);border-radius:12px;padding:10px}
+.kpis b{display:block;font:700 28px/1.1 "Barlow Condensed",sans-serif}
+.kpis span{font-size:13px;color:var(--soft)}
+.scroll{overflow-x:auto}
+.fig{position:relative;min-height:220px;margin:6px 0 10px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--soft)}
+td.n{text-align:right;white-space:nowrap}
+.up{color:light-dark(#1d7a32,#5fd17a);font-weight:600}.down{color:var(--red);font-weight:600}
+#timer{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:var(--bg);z-index:10;padding:10px max(16px,4vw) 14px}
+#timer[hidden]{display:none}
+#timer .in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#tTime{font:700 34px/1 "Barlow Condensed",sans-serif;min-width:3.2em}
+#tName{flex:1;font-size:14px;opacity:.85}
+#timer button{min-height:44px;padding:6px 14px;border-radius:10px;background:rgba(127,127,127,.25);font-weight:600}
+#tTrack{flex-basis:100%;height:5px;background:rgba(127,127,127,.3);border-radius:3px;overflow:hidden}
+#tBar{height:100%;background:var(--yel);width:100%}
+#timer.over{background:var(--blue);color:#fff}
+#toast{pointer-events:none;position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:30;font-weight:600;max-width:90%}
+#toast[hidden]{display:none}
+.login{display:grid;gap:10px;margin-top:14px}
+.login button{display:flex;gap:12px;align-items:center;text-align:left;background:var(--card);border-radius:16px;padding:14px;min-height:64px}
+.login .disc{width:40px;height:40px;font-size:18px}
+.chat{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.msg{max-width:82%;padding:9px 12px;border-radius:16px;background:var(--card);font-size:15px}
+.msg.me{align-self:flex-end;background:var(--blue);color:#fff}
+.msg small{display:block;font-size:13px;opacity:.75;margin-top:2px}
+.msg .ref2{display:inline-block;font-size:13px;font-weight:600;border-radius:8px;padding:1px 8px;margin-bottom:4px;background:rgba(127,127,127,.2)}
+.compose{display:flex;gap:8px;align-items:flex-end;position:sticky;bottom:0;background:var(--bg);padding:8px 0}
+.compose textarea{min-height:48px}
+.nt{background:var(--card);border-radius:14px;padding:10px 14px;margin:8px 0;display:flex;gap:10px;align-items:flex-start}
+.nt.ok{opacity:.55}.nt.ok p{text-decoration:line-through}
+.nt p{margin:2px 0 0;flex:1}
+.nt .mini{flex:none}
+.ask{min-height:44px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--field);font-weight:600;font-size:15px}
+.prio{border:1.5px solid var(--red);border-radius:16px;padding:14px 16px;margin:14px 0}
+.pi{padding:8px 0;border-top:1px solid var(--line);font-size:15px}.pi:first-of-type{border-top:0}
+.tag.r{background:var(--red);color:#fff}
+.ph{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.ph figure{margin:0}.ph img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;display:block}
+.ph figcaption{font-size:13px;color:var(--soft);text-align:center}
+.hist{background:var(--card);border-radius:14px;padding:12px 14px;margin:8px 0;position:relative;padding-right:64px}
+.hist .mini{position:absolute;right:10px;top:10px}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+@media(max-width:600px){.pe{grid-template-columns:repeat(2,minmax(0,1fr))}.pe .w2{grid-column:1/-1}.ref{grid-template-columns:minmax(0,1fr)}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--soft);font-size:13px;text-align:left}}
+@media(prefers-reduced-motion:no-preference){.set{transition:background .2s}}
+</style>
+</head>
+<body>
+<header class="top"><div class="in"><span class="brand">Entrenamiento online <span id="sync" class="sync"></span></span><div class="who" id="who"></div></div></header>
+<main id="app"></main>
+<div id="timer" hidden><div class="in"><span id="tTime">0:00</span><span id="tName">Descanso</span><button id="tAdd" type="button">+15 s</button><button id="tSkip" type="button">Listo</button><div id="tTrack"><div id="tBar"></div></div></div></div>
+<div id="sheet" class="sheet" hidden><div class="in" id="sheetIn"></div></div>
+<div id="toast" hidden></div>
+<script src="config.js"></script>
+<script src="supabase.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let n=0;const uid=()=>'e'+Date.now().toString(36)+(n++);
+const E=(name,sets,reps,rir,rest,video='',note='')=>({name,sets,reps,rir,rest,video,note});
+const MEAS=[['weight','Peso','kg'],['waist','Cintura','cm'],['hip','Cadera','cm'],['chest','Pecho','cm'],['arm','Brazo','cm'],['thigh','Muslo','cm']];
+const copyWeek=wk=>wk.map(day=>day.map(e=>({...e,kgs:[...(e.kgs||[])],rps:[...(e.rps||[])],rirs:[...(e.rirs||[])],id:uid()})));
+const SB=window.supabase&&window.CFG&&window.CFG.url?window.supabase.createClient(window.CFG.url,window.CFG.key):null;
+let D={clients:[],pending:[],prog:{},logs:{},body:{},cardio:{},notes:{},msgs:{}};let ME=null;const last={};
+const S={user:null,cid:null,w:0,d:0,tab:'prog',pw:0,pd:0,ctab:'train',meas:'weight',auth:'login'};
+const syncMsg=t=>{const el=document.getElementById('sync');if(el)el.textContent=t};
+const LKEY=()=>'entreno-'+(ME?ME.id:'x');
+function colsOf(cid){const lg={},fb={};for(const[k,L]of Object.entries(D.logs[cid]||{})){const{coach,...rest}=L;lg[k]=rest;if(coach)fb[k]=coach}return{prog:D.prog[cid]||[],logs:lg,body:D.body[cid]||[],cardio:D.cardio[cid]||[],feedback:fb}}
+let saveT,saving=false,again=false,dirty=false;const save=()=>{dirty=true;try{localStorage.setItem(LKEY(),JSON.stringify({D,dirty:true}))}catch(e){}clearTimeout(saveT);saveT=setTimeout(flush,800);syncMsg('· guardando…')};
+async function flush(){if(!SB||!ME)return;if(saving){again=true;return}saving=true;let ok=true;
+ try{for(const c of D.clients){const cols=colsOf(c.id),upd={};for(const k of Object.keys(cols)){const j=JSON.stringify(cols[k]);if(last[c.id+k]!==j)upd[k]=[cols[k],j]}
+   if(Object.keys(upd).length){const body={updated_at:new Date().toISOString()};for(const k in upd)body[k]=upd[k][0];const{error}=await SB.from('client_data').update(body).eq('client_id',c.id);if(error)throw error;for(const k in upd)last[c.id+k]=upd[k][1]}
+   const pj=JSON.stringify([c.name,c.goal]);if(last[c.id+'p']!==pj&&(ME.role==='coach'||c.id===ME.id)){const{error}=await SB.from('profiles').update({name:c.name,goal:c.goal}).eq('id',c.id);if(error)throw error;last[c.id+'p']=pj}
+   if(ME.role==='coach'){const nj=JSON.stringify([D.notes[c.id]||[],c.notes||'']);if(last[c.id+'n']!==nj){const{error}=await SB.from('coach_notes').upsert({client_id:c.id,notes:D.notes[c.id]||[],private_text:c.notes||''});if(error)throw error;last[c.id+'n']=nj}}}
+ }catch(e){ok=false;console.warn(e);syncMsg('· sin conexión, reintentando…');setTimeout(flush,8000)}
+ saving=false;if(again){again=false;return flush()}
+ if(ok){dirty=false;try{localStorage.setItem(LKEY(),JSON.stringify({D,dirty:false}))}catch(e){}syncMsg('· guardado ✓')}}
+const hhmm=iso=>{const t=new Date(iso);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')+'T'+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')};
+const toMsg=r=>({id:r.id,from:r.sender,ex:r.ex||'',text:r.text,at:hhmm(r.created_at),read:r.read});
+async function loadAll(user){syncMsg('· cargando…');
+ const{data:me,error}=await SB.from('profiles').select('*').eq('id',user.id).single();if(error||!me){S.user='error';render();return}
+ ME=me;if(me.role!=='coach'&&!me.approved){S.user='pending';render();return}
+ let profs=[me];if(me.role==='coach'){const r=await SB.from('profiles').select('*').order('created_at');profs=r.data||[me]}
+ const ids=profs.map(x=>x.id);
+ const cd=await SB.from('client_data').select('*').in('client_id',ids);
+ const ms=await SB.from('messages').select('*').in('client_id',ids).order('created_at');
+ const cn=me.role==='coach'?await SB.from('coach_notes').select('*'):{data:[]};
+ D={clients:[],pending:[],prog:{},logs:{},body:{},cardio:{},notes:{},msgs:{}};
+ for(const x of profs){const c={id:x.id,name:x.name||x.email||'Sin nombre',email:x.email||'',goal:x.goal||'',notes:'',role:x.role};if(x.role!=='coach'&&!x.approved){D.pending.push(c);continue}D.clients.push(c);last[c.id+'p']=JSON.stringify([c.name,c.goal])}
+ for(const r of cd.data||[]){const id=r.client_id;D.prog[id]=r.prog||[];D.logs[id]=r.logs||{};D.body[id]=r.body||[];D.cardio[id]=r.cardio||[];const fb=r.feedback||{};
+  const cols={prog:D.prog[id],logs:D.logs[id],body:D.body[id],cardio:D.cardio[id],feedback:fb};for(const k in cols)last[id+k]=JSON.stringify(cols[k]);
+  for(const k in fb)if(D.logs[id][k])D.logs[id][k].coach=fb[k]}
+ for(const r of cn.data||[]){D.notes[r.client_id]=r.notes||[];const c=D.clients.find(z=>z.id===r.client_id);if(c)c.notes=r.private_text||'';last[r.client_id+'n']=JSON.stringify([r.notes||[],r.private_text||''])}
+ for(const r of ms.data||[])(D.msgs[r.client_id]||(D.msgs[r.client_id]=[])).push(toMsg(r));
+ try{const loc=JSON.parse(localStorage.getItem(LKEY()));if(loc&&loc.dirty&&loc.D){for(const c of D.clients){for(const k of['prog','logs','body','cardio','notes']){if(loc.D[k]&&loc.D[k][c.id]!==undefined)D[k][c.id]=loc.D[k][c.id]}}toast('Recuperé cambios que no se habían guardado');setTimeout(flush,500)}}catch(e){}
+ S.user=me.role==='coach'?'coach':'client';S.view=null;
+ if(me.role==='coach'){const other=D.clients.find(z=>z.id!==me.id);S.cid=(other||D.clients[0]).id}else{S.cid=me.id;const f=landing();if(f){S.w=f[0];S.d=f[1]}}
+ render();syncMsg('· guardado ✓');listen()}
+let chan=null;function listen(){if(chan)return;chan=SB.channel('msgs').on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},p=>{const r=p.new;const L=D.msgs[r.client_id]||(D.msgs[r.client_id]=[]);if(L.some(m=>m.id===r.id))return;L.push(toMsg(r));if(r.sender!==(ME.role==='coach'?'t':'c'))toast('Nuevo mensaje');const ta=document.getElementById('m-text');if(!(ta&&ta.value))render()}).subscribe()}
+const PHU={};function phSrc(p){p=String(p);if(!p.startsWith('sb:'))return p;const path=p.slice(3);if(PHU[path]!=null)return PHU[path];PHU[path]='';SB.storage.from('fotos').createSignedUrl(path,3600).then(({data})=>{if(data&&data.signedUrl){PHU[path]=data.signedUrl;render()}});return''}
+const num=v=>parseFloat(String(v??'').replace(',','.'))||0;
+const kgf=v=>String(v).replace('.',',');
+const restf=s=>s>=60?kgf(+(s/60).toFixed(1))+' min':s+' s';
+const datef=s=>{if(!s)return'';const[y,m,d]=s.split('-');const wd=['dom','lun','mar','mié','jue','vie','sáb'][new Date(Date.UTC(+y,+m-1,+d)).getUTCDay()];return wd+' '+d+'/'+m};
+const norm=s=>String(s).trim().toLowerCase();
+const ord=k=>{const[w,d]=k.split('-').map(Number);return w*10+d};
+const client=()=>D.clients.find(c=>c.id===S.cid);
+const prog=()=>D.prog[S.cid]||(D.prog[S.cid]=[]);
+const logs=()=>D.logs[S.cid]||(D.logs[S.cid]={});
+const setStr=s=>(s.kg!==''&&s.kg!=null&&num(s.kg)?kgf(s.kg)+' kg × ':'× ')+s.reps+(s.rir!=null&&s.rir!==''?' @'+kgf(s.rir):'');
+const better=(a,b)=>!b||num(a.kg)>num(b.kg)||(num(a.kg)===num(b.kg)&&(parseInt(a.reps)||0)>(parseInt(b.reps)||0));
+const bestOf=sets=>sets.reduce((m,s)=>better(s,m)?s:m,null);
+const vol=sets=>sets.reduce((t,s)=>t+num(s.kg)*(parseInt(s.reps)||0),0);
+function hist(name,exceptKey){const nm=norm(name),out=[];for(const[k,L]of Object.entries(logs())){if(k===exceptKey||!L.done)continue;for(const e of Object.values(L.ex))if(norm(e.name)===nm){const sets=e.sets.filter(s=>s.done&&s.reps!=='');if(sets.length)out.push({k,o:ord(k),date:L.date,sets})}}return out.sort((a,b)=>a.o-b.o)}
+const prevOf=(name,key)=>hist(name,key).filter(h=>h.o<ord(key)).pop();
+const bestEver=(name,key,before)=>bestOf(hist(name,key).filter(h=>!before||h.o<ord(key)).flatMap(h=>h.sets));
+const hasData=L=>!!L&&(Object.values(L.ex||{}).some(x=>x.sets.some(z=>z.done||z.kg||z.reps))||!!L.pre||!!L.final||!!L.sleep);
+function landing(){const P=prog()||[];const ip=Object.entries(logs()).filter(([k,L])=>!L.done&&hasData(L)).sort((a,b)=>ord(b[0])-ord(a[0]))[0];if(ip)return ip[0].split('-').map(Number);for(let w=0;w<P.length;w++)for(let d=0;d<P[w].length;d++){const L=logs()[w+'-'+d];if(!L||!L.done)return[w,d]}return null}
+function getLog(key,create){let L=logs()[key];if(!L&&create){const[w,d]=key.split('-').map(Number);L=logs()[key]={date:new Date().toISOString().slice(0,10),sleep:0,energy:0,pre:'',final:'',coach:'',done:false,ex:{}}}return L}
+function exLog(L,e){let x=L.ex[e.id];if(!x)x=L.ex[e.id]={name:e.name,note:'',sets:[]};while(x.sets.length<nSets(e,x))x.sets.push({kg:'',reps:'',done:false});x.name=x.swap||e.name;return x}
+const nSets=(e,x)=>Math.max(1,+e.sets+((x&&x.extra)||0));
+const useRir=e=>e.askRir!=null?!!e.askRir:(e.rir!==''&&e.rir!=null)||(e.rirs||[]).some(Boolean);
+function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2200)}
+
+function renderWho(){const w=$('#who');if(!S.user||S.user==='pending'||S.user==='error'||S.user==='boot'){w.innerHTML=S.user&&S.user!=='boot'?'<button data-act="logout">Salir</button>':'';return}
+ w.innerHTML=S.user==='coach'?(S.view==='client'?`<span>Llave maestra: viendo a ${esc(client().name.split(' ')[0])}</span><button data-act="back">Volver al panel</button>`:`<span>${esc((ME&&ME.name)||'Entrenador')} · Entrenador</span><button data-act="logout">Salir</button>`):`<span>${esc(client().name)}</span><button data-act="logout">Salir</button>`}
+function render(){renderWho();const a=$('#app');
+ if(S.user==='boot')a.innerHTML='<p class="sub" style="margin-top:30px">Cargando…</p>';else if(!S.user)a.innerHTML=loginV();else if(S.user==='pending')a.innerHTML=`<h1>¡Ya casi!</h1><p class="sub">Tu cuenta está creada. Tu entrenador tiene que aprobarla; cuando lo haga, volvé a entrar y vas a ver tu programa.</p><button class="btn" data-act="reload" style="margin-top:14px">Volver a comprobar</button>`;else if(S.user==='error')a.innerHTML=`<h1>No se pudo cargar</h1><p class="sub">Revisá tu conexión y probá de nuevo.</p><button class="btn" data-act="reload" style="margin-top:14px">Reintentar</button>`;else if(S.user==='coach'&&S.view!=='client'&&!D.clients.length)a.innerHTML='<p class="sub">Cargando…</p>';else if(S.user==='coach'&&S.view!=='client')a.innerHTML=coachV();else a.innerHTML=clientV();const ch=document.getElementById('chart');chartRO.disconnect();if(ch){chartRO.observe(ch);drawChart()}}
+
+function loginV(){if(!SB)return '<h1>Falta configurar</h1><p class="sub">Completá config.js con la dirección y la clave de Supabase.</p>';const m=S.auth;
+ return `<h1>${m==='signup'?'Crear cuenta':m==='forgot'?'Recuperar contraseña':m==='newpass'?'Nueva contraseña':'Entrar'}</h1><p class="sub">${m==='signup'?'Registrate con tu correo. Tu entrenador va a aprobar tu cuenta.':m==='forgot'?'Te mandamos un correo para elegir una contraseña nueva.':m==='newpass'?'Elegí tu nueva contraseña.':'App privada de entrenamiento.'}</p>
+<form id="authf" class="panel" style="max-width:440px">${m==='signup'?'<label class="lbl" for="a-name">Nombre y apellido</label><input id="a-name" autocomplete="name" required>':''}
+${m!=='newpass'?'<label class="lbl" for="a-mail">Correo</label><input id="a-mail" type="email" autocomplete="email" required>':''}
+${m!=='forgot'?`<label class="lbl" for="a-pass">Contraseña</label><input id="a-pass" type="password" autocomplete="${m==='login'?'current-password':'new-password'}" minlength="6" required>`:''}
+<button class="btn wide" type="submit" style="margin-top:14px">${m==='signup'?'Crear cuenta':m==='forgot'?'Enviar correo':m==='newpass'?'Guardar contraseña':'Entrar'}</button>
+<p id="a-msg" class="sub" style="margin:10px 0 0"></p></form>
+<div class="row">${m!=='login'?'<button class="lnk" data-act="auth" data-v="login">Ya tengo cuenta: entrar</button>':'<button class="lnk" data-act="auth" data-v="signup">Soy alumno nuevo: crear cuenta</button><button class="lnk" data-act="auth" data-v="forgot">Olvidé mi contraseña</button>'}</div>`}
+async function authSubmit(ev){ev.preventDefault();const m=S.auth,msg=$('#a-msg'),v=id=>{const el=document.getElementById(id);return el?el.value.trim():''};msg.textContent='Un momento…';let r;
+ try{if(m==='login'){r=await SB.auth.signInWithPassword({email:v('a-mail'),password:$('#a-pass').value});if(r.error)throw r.error;await loadAll(r.data.user)}
+ else if(m==='signup'){r=await SB.auth.signUp({email:v('a-mail'),password:$('#a-pass').value,options:{data:{name:v('a-name')},emailRedirectTo:location.origin+location.pathname}});if(r.error)throw r.error;if(r.data.session)await loadAll(r.data.user);else msg.textContent='Listo. Te mandamos un correo para confirmar tu cuenta; abrilo y después entrá acá.'}
+ else if(m==='forgot'){r=await SB.auth.resetPasswordForEmail(v('a-mail'),{redirectTo:location.origin+location.pathname});if(r.error)throw r.error;msg.textContent='Te mandamos un correo. Abrilo desde este mismo teléfono.'}
+ else if(m==='newpass'){r=await SB.auth.updateUser({password:$('#a-pass').value});if(r.error)throw r.error;S.auth='login';toast('Contraseña cambiada');await loadAll(r.data.user)}}
+ catch(e){msg.textContent=/Invalid login/i.test(e.message)?'Correo o contraseña incorrectos.':/confirm/i.test(e.message)?'Todavía no confirmaste tu correo: revisá tu bandeja de entrada.':/registered/i.test(e.message)?'Ese correo ya tiene cuenta: entrá con él.':'No se pudo: '+e.message}}
+function weekDayChips(w,d,actW,actD,mark){const P=prog();if(!P.length||!P[w])return'';return `<div class="chips">${P.map((_,i)=>`<button class="chip ${i===w?'on':''}" data-act="${actW}" data-v="${i}">Semana ${i+1}</button>`).join('')}</div>
+<div class="chips">${P[w].map((_,i)=>{const L=mark&&logs()[w+'-'+i];return `<button class="chip ${i===d?'on':''}" data-act="${actD}" data-v="${i}">Día ${i+1}${L&&L.done?'<span class="ok">✓</span>':hasData(L)?'<span class="ok" title="En curso">•</span>':''}</button>`}).join('')}</div>`}
+
+function clientV(){return `<div class="tabs" style="margin-top:0"><button class="tab ${S.ctab==='train'?'on':''}" data-act="ctab" data-v="train">Entrenar</button><button class="tab ${S.ctab==='body'?'on':''}" data-act="ctab" data-v="body">Mi progreso</button><button class="tab ${S.ctab==='cardio'?'on':''}" data-act="ctab" data-v="cardio">Otros entrenos</button><button class="tab ${S.ctab==='chat'?'on':''}" data-act="ctab" data-v="chat">Mensajes${unread('t')?`<span class="tag b">${unread('t')}</span>`:''}</button></div>`+(S.ctab==='body'?'<h2 style="margin-top:14px">Mis entrenamientos</h2><p class="sub">Tocá uno para ver su reporte.</p>'+logsV()+bodyV():S.ctab==='cardio'?cardioV():S.ctab==='chat'?chatV('c'):trainV())}
+function trainV(){if(!prog().length)return '<h1>Todavía no hay programa</h1><p class="sub">Tu entrenador está preparando tu planificación. Cuando la cargue, la vas a ver acá.</p>';if(!prog()[S.w]||!prog()[S.w][S.d]){S.w=0;S.d=0}const key=S.w+'-'+S.d,L=getLog(key,false)||{sleep:0,energy:0,pre:'',final:'',coach:'',done:false,ex:{},date:''};const exs=prog()[S.w][S.d];
+ const rate=(k)=>`<div class="rate">${[1,2,3,4,5].map(v=>`<button data-act="rate" data-k="${k}" data-v="${v}" class="${L[k]===v?'on':''}" aria-label="${v} de 5">${v}</button>`).join('')}</div>`;
+ return `<h1>Semana ${S.w+1} · Día ${S.d+1}</h1><p class="sub">${exs.length} ejercicios${L.done?' · <b>Entrenamiento terminado</b>':''}</p>${!L.done&&hasData(L)?'<p class="coach" style="margin:10px 0">Entrenamiento en curso: lo que cargaste está guardado. Cuando termines, tocá <b>Terminar y ver reporte</b> al final para cerrarlo.</p>':''}
+${weekDayChips(S.w,S.d,'cw','cd',true)}
+<section class="panel"><h2>Antes de empezar</h2><div class="row" style="gap:14px"><div><span class="lbl">Fecha</span><input type="date" id="f-date" data-f="date" value="${esc(L.date||new Date().toISOString().slice(0,10))}" style="max-width:190px"></div></div>
+<span class="lbl">Sueño (1 a 5)</span>${rate('sleep')}<span class="lbl">Energía (1 a 5)</span>${rate('energy')}
+<span class="lbl">Comentario breve pre-entreno</span><textarea id="f-pre" data-f="pre" placeholder="¿Cómo llegás hoy?">${esc(L.pre)}</textarea></section>
+${exs.map((e,i)=>exCard(e,i,L,key)).join('')}
+<section class="panel"><h2>Comentario final de la sesión</h2><textarea id="f-final" data-f="final" placeholder="¿Cómo te fue? ¿Algo para contarle a tu entrenador?">${esc(L.final)}</textarea></section>
+${L.coach?`<div class="coach"><b>Consideraciones del entrenador</b><br>${esc(L.coach)}</div>`:''}
+<button class="btn wide" data-act="finish">${L.done?'Ver reporte del entrenamiento':'Terminar y ver reporte'}</button>
+`}
+
+const nums=t=>(String(t).match(/\d+(?:[.,]\d+)?/g)||[]).map(num);
+function sugg(e,prev){if(!prev)return null;const kg=Math.max(...prev.sets.map(s=>num(s.kg)));if(!kg)return null;
+ const top=Math.max(0,...nums(e.reps));const rmax=nums(e.rir).length?Math.max(...nums(e.rir)):null;
+ const allTop=top&&prev.sets.length>=+e.sets&&prev.sets.every(s=>(parseInt(s.reps)||0)>=top);
+ const withR=prev.sets.filter(s=>s.rir!=null&&s.rir!=='');const extra=rmax!=null&&withR.length&&withR.filter(s=>num(s.rir)>rmax).length>=Math.ceil(prev.sets.length/2);
+ if(!allTop&&!extra)return null;const inc=kg>=20?2.5:1;return{kg:+(kg+inc).toFixed(1),why:allTop?`la última vez llegaste al tope de ${top} reps en todas las series`:`la última vez te sobró RIR (más de ${kgf(rmax)} en reserva)`}}
+const improved=(st,p)=>!!p&&st.reps!==''&&(num(st.kg)>num(p.kg)||(num(st.kg)===num(p.kg)&&(parseInt(st.reps)||0)>(parseInt(p.reps)||0)));
+const impTxt=(st,p)=>num(st.kg)>num(p.kg)?'+'+kgf(+(num(st.kg)-num(p.kg)).toFixed(2))+' kg':'+'+((parseInt(st.reps)||0)-(parseInt(p.reps)||0))+' rep'+(((parseInt(st.reps)||0)-(parseInt(p.reps)||0))>1?'s':'');
+const defKg=(e,s,prev,sg)=>{const t=(e.kgs||[])[s];if(t)return t;if(sg)return String(sg.kg);if(!prev)return'';const p=prev.sets[s]||prev.sets[prev.sets.length-1];return p&&p.kg?String(p.kg):''};
+function tg(e,s){const k=(e.kgs||[])[s],r=(e.rps||[])[s],q=(e.rirs||[])[s];if(!k&&!r&&!q)return'';return `<small class="tgt">Objetivo: ${[k?esc(kgf(k))+' kg':'',r?'× '+esc(r):'',q?'RIR '+esc(q):''].filter(Boolean).join(' ')}</small>`}
+function exCard(e,i,L,key){const x=L.ex[e.id];const N=x&&x.swap||e.name;const R=useRir(e);const prev=prevOf(N,key),best=bestEver(N,key,false),sg=x&&x.swap?null:sugg(e,prev);
+ const sets=Array.from({length:nSets(e,x)},(_,s)=>{const v=x&&x.sets[s]||{kg:'',reps:'',rir:'',done:false};const p=prev&&prev.sets[s];
+  const im=v.done&&improved(v,p);return `<div class="set ${v.done?'done':''} ${im?'imp':''} ${R?'':'norir'}" data-e="${e.id}" data-s="${s}"><span>S${s+1}</span><input id="kg-${e.id}-${s}" data-f="kg" inputmode="decimal" aria-label="Kilos serie ${s+1}" value="${esc(v.kg!==''&&v.kg!=null?v.kg:kgf(defKg(e,s,prev,sg)))}" placeholder="kg"><input id="rp-${e.id}-${s}" data-f="reps" inputmode="numeric" aria-label="Repeticiones serie ${s+1}" value="${esc(v.reps)}" placeholder="${(e.rps||[])[s]?esc(e.rps[s]):p?esc(p.reps):'reps'}">${R?`<input id="ri-${e.id}-${s}" data-f="rir" inputmode="decimal" aria-label="RIR serie ${s+1}" value="${esc(v.rir??'')}" placeholder="${(e.rirs||[])[s]?esc(e.rirs[s]):'RIR'}">`:''}<button class="chk" data-act="done" aria-label="Serie ${s+1} hecha">✓</button>${tg(e,s)}<small class="impb">${im?'Mejora vs. la vez anterior: '+esc(impTxt(v,p)):''}</small><div class="sc">${v.c!=null&&v.c!==''||S.cmt===e.id+'-'+s?`<input id="sc-${e.id}-${s}" data-f="sc" data-e="${e.id}" data-s="${s}" value="${esc(v.c||'')}" placeholder="Comentario de la serie ${s+1}" aria-label="Comentario serie ${s+1}">`:`<button class="lnk" data-act="cmt" data-v="${e.id}-${s}">+ comentario</button>`}</div></div>`}).join('');
+ return `<article class="ex"><div class="exh"><span class="disc c${i%4}">${i+1}</span><div style="flex:1"><h3>${esc(N)}</h3>${x&&x.swap?`<p class="rx">Cambiado en esta sesión, en lugar de ${esc(e.name)} · <button class="lnk" data-act="swapundo" data-v="${e.id}">Volver al original</button></p>`:''}<p class="rx"><b>${esc(e.sets)} × ${esc(e.reps)}</b>${(e.kgs||[]).slice(0,+e.sets).some(Boolean)?` · <b>${(e.kgs||[]).slice(0,+e.sets).map(k=>k?esc(kgf(k)):'–').join(' / ')} kg</b>`:''}${e.rir!==''?` · <span style="white-space:nowrap">RIR ${esc(e.rir)}</span>`:''} · <span style="white-space:nowrap">Descanso ${restf(e.rest)}</span></p></div></div>
+${S.swapEdit===e.id?`<div class="row" style="margin-top:10px"><input id="sw-${e.id}" value="${esc(N)}" aria-label="Nuevo ejercicio" style="flex:1;min-width:160px"><button class="btn" data-act="swapok" data-v="${e.id}">Guardar</button><button class="btn alt" data-act="swapcancel">Cancelar</button></div>`:''}
+${e.note?`<p class="tip"><b>Indicación:</b> ${esc(e.note)}</p>`:''}
+<div class="ref"><div><span>Última vez${prev?' · '+datef(prev.date):''}</span><b>${prev?prev.sets.map(s=>esc(setStr(s).replace(' kg × ','×'))).join(' · '):'Primera vez'}</b></div><div class="best"><span>Mejor marca</span><b>${best?esc(setStr(best)):'Todavía no hay'}</b></div></div>
+${sg?`<p class="sug">Sugerencia: subí a <b>${esc(kgf(sg.kg))} kg</b>, porque ${esc(sg.why)}.</p>`:''}
+${e.video?`<a class="vid" href="${esc(e.video)}" target="_blank" rel="noopener"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg>Ver vídeo</a>`:'<span class="novid">Sin vídeo cargado</span>'} <button class="ask" data-act="ask" data-v="${esc(N)}">Preguntar al entrenador</button> <button class="ask" data-act="swap" data-v="${e.id}">Cambiar ejercicio</button>
+<div class="sets"><div class="set h ${R?'':'norir'}"><span>Serie</span><span style="text-align:center">Kilos</span><span style="text-align:center">Reps</span>${R?'<span style="text-align:center">RIR</span>':''}<span></span></div>${sets}</div>
+<div class="row" style="margin-top:6px;gap:6px"><button class="ask" data-act="addset" data-v="${e.id}">+ Serie</button>${nSets(e,x)>1?`<button class="ask" data-act="remset" data-v="${e.id}">− Serie</button>`:''}${x&&x.extra?`<span class="sub" style="font-size:14px">${x.extra>0?'+':''}${x.extra} serie${Math.abs(x.extra)>1?'s':''} respecto al programa</span>`:''}</div>
+<textarea id="nt-${e.id}" data-f="note" data-e="${e.id}" placeholder="Técnica / molestias (opcional)">${esc(x?x.note:'')}</textarea></article>`}
+
+function coachV(){const c=client();const pend=Object.values(logs()).filter(L=>L.done&&!L.coach).length;
+ return `<h1>Panel del entrenador</h1><p class="sub">Elegí un alumno para ver y editar su perfil, su programa y sus entrenamientos.</p>
+<div class="chips" style="margin-top:12px">${D.clients.map(k=>{const np=alerts(k.id).length;return `<button class="chip ${k.id===S.cid?'on':''}" data-act="pick" data-v="${esc(k.id)}">${esc(k.name)}${ME&&k.id===ME.id?' (yo)':''}${np?`<span class="tag" aria-label="prioridades">${np}</span>`:''}</button>`}).join('')}</div>${D.pending.length?`<section class="prio" style="border-color:var(--blue)"><h2>Esperando tu aprobación</h2>${D.pending.map(k=>`<div class="pi row" style="justify-content:space-between"><span><b>${esc(k.name)}</b><br><span class="sub">${esc(k.email)}</span></span><button class="btn" data-act="approve" data-v="${esc(k.id)}">Aprobar</button></div>`).join('')}</section>`:''}<p class="note" style="margin:6px 0">Para sumar un alumno, mandale el enlace de la app: se registra y aparece acá para que lo apruebes.</p>
+<div class="row" style="justify-content:space-between;margin-top:6px"><div><h2 style="margin:0">${esc(c.name)}</h2><span class="sub">${esc(c.goal)}</span></div><button class="btn alt" data-act="asclient">Ver como el alumno</button></div>
+<div class="tabs"><button class="tab ${S.tab==='prog'?'on':''}" data-act="tab" data-v="prog">Programa</button><button class="tab ${S.tab==='logs'?'on':''}" data-act="tab" data-v="logs">Registros${pend?`<span class="tag" title="sin revisar">${pend}</span>`:''}</button><button class="tab ${S.tab==='body'?'on':''}" data-act="tab" data-v="body">Progreso</button><button class="tab ${S.tab==='cardio'?'on':''}" data-act="tab" data-v="cardio">Otros entrenos</button><button class="tab ${S.tab==='notes'?'on':''}" data-act="tab" data-v="notes">Notas${openNotes()?`<span class="tag">${openNotes()}</span>`:''}</button><button class="tab ${S.tab==='chat'?'on':''}" data-act="tab" data-v="chat">Mensajes${unread('c')?`<span class="tag b">${unread('c')}</span>`:''}</button><button class="tab ${S.tab==='prof'?'on':''}" data-act="tab" data-v="prof">Perfil</button></div>
+${S.tab==='prog'?prioV()+progV():S.tab==='logs'?prioV()+logsV():S.tab==='body'?bodyV():S.tab==='notes'?notesV():S.tab==='cardio'?cardioV():S.tab==='chat'?chatV('t'):profV(c)}`}
+const msgs=()=>D.msgs[S.cid]||(D.msgs[S.cid]=[]);
+const notes=()=>D.notes[S.cid]||(D.notes[S.cid]=[]);
+const unread=from=>msgs().filter(m=>m.from===from&&!m.read).length;
+const openNotes=()=>notes().filter(n=>!n.done).length;
+const timef=a=>{const[d,t]=String(a).split('T');return datef(d)+(t?' · '+t.slice(0,5):'')};
+function chatV(me){const ur=msgs().filter(m=>m.from!==me&&!m.read);if(ur.length){ur.forEach(m=>m.read=true);SB.from('messages').update({read:true}).in('id',ur.map(m=>m.id)).then(()=>{})}const other=me==='c'?'tu entrenador':client().name.split(' ')[0];
+ return `<h2 style="margin-top:14px">Mensajes</h2><p class="sub">${me==='c'?'Preguntale a tu entrenador lo que quieras: un vídeo, una molestia, un cambio.':'Conversación privada con '+esc(other)+'.'}</p>
+<div class="chat">${msgs().length?msgs().map(m=>`<div class="msg ${m.from===me?'me':''}">${m.ex?`<span class="ref2">${esc(m.ex)}</span><br>`:''}${esc(m.text)}<small>${timef(m.at)}</small></div>`).join(''):'<p class="sub">Todavía no hay mensajes.</p>'}</div>
+<div class="compose"><div style="flex:1">${S.askEx&&me==='c'?`<span class="tag b" style="margin:0 0 6px">Sobre: ${esc(S.askEx)}</span> <button class="chip" data-act="noex" style="min-height:32px;padding:2px 10px">Quitar</button>`:''}<label class="lbl" for="m-text" style="margin-top:0">Escribí tu mensaje</label><textarea id="m-text" placeholder="Escribí acá…"></textarea></div><button class="btn" data-act="send" data-v="${me}">Enviar</button></div>`}
+const KT=['Running','Bici','Caminata','Natación','Elíptica','Remo','Fútbol','Pádel','Tenis','Básquet','Yoga / pilates','Boxeo / artes marciales','Crossfit / funcional','Escalada','Esquí / snowboard','Otro'];
+const cardio=()=>D.cardio[S.cid]||(D.cardio[S.cid]=[]);
+const pace=c=>{const m=num(c.min),k=num(c.km);if(!m||!k)return'';if(c.type==='Bici')return kgf((k/(m/60)).toFixed(1))+' km/h';const p=m/k;return Math.floor(p)+':'+String(Math.round((p%1)*60)).padStart(2,'0')+' min/km'};
+const durf=m=>{m=num(m);const h=Math.floor(m/60),r=Math.round(m%60);return h?h+' h '+String(r).padStart(2,'0')+' min':r+' min'};
+function cardioV(){const C=cardio().slice().sort((a,b)=>a.date<b.date?1:-1);const today=new Date();const wk=new Date(today);wk.setDate(today.getDate()-6);const w0=wk.toISOString().slice(0,10);
+ const week=C.filter(c=>c.date>=w0);const tm=week.reduce((t,c)=>t+num(c.min),0),tk=week.reduce((t,c)=>t+num(c.km),0);
+ return `<h2 style="margin-top:14px">Otros entrenamientos</h2><p class="sub">Running, bici, caminata, otros deportes… para llevar el control. Si elegís "Otro", escribí cuál en la nota. ${S.user==='coach'?'Lo carga el alumno y lo ves acá.':'Tu entrenador lo ve.'}</p>
+<div class="kpis"><div><b>${week.length}</b><span>Sesiones (últimos 7 días)</span></div><div><b>${durf(tm)}</b><span>Tiempo total</span></div><div><b>${kgf(+tk.toFixed(1))} km</b><span>Distancia total</span></div></div>
+<section class="panel"><h2>Nueva actividad</h2><div class="pe"><div class="w2"><label for="k-type">Tipo</label><select id="k-type">${KT.map(t=>`<option>${t}</option>`).join('')}</select></div><div class="w2"><label for="k-date">Fecha</label><input id="k-date" type="date" value="${today.toISOString().slice(0,10)}"></div>
+<div><label for="k-min">Tiempo (min)</label><input id="k-min" inputmode="decimal" placeholder="30"></div><div><label for="k-km">Distancia (km)</label><input id="k-km" inputmode="decimal" placeholder="5"></div><div><label for="k-hr">Pulso medio</label><input id="k-hr" inputmode="numeric" placeholder="opcional"></div><div><label for="k-rpe">Esfuerzo (1-10)</label><input id="k-rpe" inputmode="numeric" placeholder="opcional"></div>
+<div class="w4"><label for="k-note">Nota</label><input id="k-note" placeholder="Ej.: series 6×400 m, cuestas, rodaje suave"></div></div><button class="btn" data-act="addk" style="margin-top:12px">Guardar actividad</button></section>
+${C.length?`<div class="list">${C.map(c=>`<div class="hist"><b>${esc(c.type)}</b> <span class="sub">${datef(c.date)}</span><br>${[c.min?durf(c.min):'',c.km?kgf(c.km)+' km':'',pace(c),c.hr?esc(c.hr)+' ppm':'',c.rpe?'esfuerzo '+esc(c.rpe)+'/10':''].filter(Boolean).join(' · ')}${c.note?`<br><span class="sub">${esc(c.note)}</span>`:''}<button class="mini" data-act="delk" data-v="${esc(c.id)}" aria-label="Borrar actividad">✕</button></div>`).join('')}</div>`:'<p class="sub">Todavía no hay actividades.</p>'}`}
+function notesV(){const N=notes().slice().sort((a,b)=>(a.done-b.done)||(b.w-a.w));const P=prog();
+ return `<h2 style="margin-top:14px">Notas del entrenador</h2><p class="sub">Privadas: ${esc(client().name.split(' ')[0])} no las ve. Usalas para saber qué enfatizar y qué preguntar en el próximo control.</p>
+<section class="panel"><div class="pe"><div><label for="n-w">Semana</label><select id="n-w">${P.map((_,i)=>`<option value="${i}" ${i===S.pw?'selected':''}>Semana ${i+1}</option>`).join('')}</select></div><div><label for="n-k">Tipo</label><select id="n-k"><option value="ask">Preguntar en el control</option><option value="focus">Enfatizar</option><option value="other">Otra nota</option></select></div><div class="w4"><label for="n-t">Nota</label><textarea id="n-t" placeholder="Ej.: preguntar cómo durmió esta semana"></textarea></div></div><button class="btn" data-act="addnote" style="margin-top:10px">Guardar nota</button></section>
+${N.map(n=>`<div class="nt ${n.done?'ok':''}"><div style="flex:1"><span class="tag ${n.kind==='ask'?'b':n.kind==='focus'?'r':''}">${n.kind==='ask'?'Preguntar':n.kind==='focus'?'Enfatizar':'Nota'}</span> <span class="sub">Semana ${n.w+1}</span><p>${esc(n.text)}</p></div><button class="mini" data-act="notedone" data-v="${esc(n.id)}" aria-label="${n.done?'Reabrir':'Marcar resuelta'}">${n.done?'↺':'✓'}</button><button class="mini" data-act="notedel" data-v="${esc(n.id)}" aria-label="Borrar nota">✕</button></div>`).join('')||'<p class="sub">Sin notas todavía.</p>'}`}
+function copyPanel(){const others=D.clients.filter(k=>k.id!==S.cid);
+ return `<section class="panel"><h2>Copiar este programa a otro alumno</h2><p class="sub" style="margin-bottom:10px">Se copian todas las semanas, ejercicios, pesos, vídeos e indicaciones. Sin registros. Reemplaza el programa que tenga el otro alumno.</p><div class="row"><select id="cp-to" style="flex:1;min-width:180px">${others.map(k=>`<option value="${esc(k.id)}">${esc(k.name)}</option>`).join('')}</select><button class="btn" data-act="cpprog">Copiar programa</button></div></section>`}
+
+function progV(){const P=prog();if(!P.length){const others=D.clients.filter(k=>k.id!==S.cid&&(D.prog[k.id]||[]).length);return `<section class="panel"><h2>Crear el programa</h2><p class="sub">Empezá uno nuevo o copiá el de otro alumno (sin sus registros).</p><div class="pe" style="margin-top:10px"><div><label for="np-w">Semanas</label><input id="np-w" inputmode="numeric" value="4"></div><div><label for="np-d">Días por semana</label><input id="np-d" inputmode="numeric" value="4"></div></div><button class="btn" data-act="newprog" style="margin-top:12px">Crear programa vacío</button>${others.length?`<div class="row" style="margin-top:14px"><select id="cp-from" style="flex:1;min-width:180px">${others.map(k=>`<option value="${esc(k.id)}">${esc(k.name)}</option>`).join('')}</select><button class="btn alt" data-act="cpfrom">Copiar su programa</button></div>`:''}</section>`}if(!P[S.pw]){S.pw=0}if(!P[S.pw][S.pd]){S.pd=0}const exs=P[S.pw][S.pd];const opts=[30,45,60,90,120,150,180,240,300];
+ return `${weekDayChips(S.pw,S.pd,'pw','pd',false)}
+${exs.map((e,i)=>`<div class="ex"><div class="exh"><span class="disc c${i%4}">${i+1}</span><input id="pn-${e.id}" data-f="pf" data-i="${i}" data-k="name" value="${esc(e.name)}" aria-label="Ejercicio" style="font-weight:600"><button class="mini" data-act="up" data-i="${i}" aria-label="Subir">↑</button><button class="mini" data-act="del" data-i="${i}" aria-label="Quitar">✕</button></div>
+<div class="pe"><div class="w4"><label style="display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink)"><input type="checkbox" id="pa-${e.id}" data-f="pf" data-i="${i}" data-k="askRir" ${useRir(e)?'checked':''} style="width:22px;height:22px"> Pedir RIR al alumno en este ejercicio</label></div><div><label for="ps-${e.id}">Series</label><div style="display:flex;gap:4px"><button class="mini" data-act="pset" data-i="${i}" data-v="-1" aria-label="Quitar serie">−</button><input id="ps-${e.id}" data-f="pf" data-i="${i}" data-k="sets" inputmode="numeric" value="${esc(e.sets)}" style="text-align:center"><button class="mini" data-act="pset" data-i="${i}" data-v="1" aria-label="Agregar serie">+</button></div></div><div><label for="pr-${e.id}">Reps</label><input id="pr-${e.id}" data-f="pf" data-i="${i}" data-k="reps" value="${esc(e.reps)}"></div><div><label for="pi-${e.id}">RIR</label><input id="pi-${e.id}" data-f="pf" data-i="${i}" data-k="rir" value="${esc(e.rir)}"></div><div><label for="pd-${e.id}">Descanso</label><select id="pd-${e.id}" data-f="pf" data-i="${i}" data-k="rest">${opts.map(o=>`<option value="${o}" ${o===+e.rest?'selected':''}>${restf(o)}</option>`).join('')}</select></div>
+<div class="w4"><label>Objetivo por serie (vacío = libre)</label><div class="sp ${useRir(e)?'':'n2'}"><span></span><span>Peso (kg)</span><span>Reps</span>${useRir(e)?'<span>RIR</span>':''}${Array.from({length:+e.sets},(_,j)=>`<b>S${j+1}</b><input id="pk-${e.id}-${j}" data-f="pk" data-a="kgs" data-i="${i}" data-j="${j}" inputmode="decimal" aria-label="Peso serie ${j+1}" value="${esc((e.kgs||[])[j]??'')}" placeholder="–"><input id="pr2-${e.id}-${j}" data-f="pk" data-a="rps" data-i="${i}" data-j="${j}" aria-label="Reps serie ${j+1}" value="${esc((e.rps||[])[j]??'')}" placeholder="${esc(e.reps)}">${useRir(e)?`<input id="pq-${e.id}-${j}" data-f="pk" data-a="rirs" data-i="${i}" data-j="${j}" inputmode="decimal" aria-label="RIR serie ${j+1}" value="${esc((e.rirs||[])[j]??'')}" placeholder="${esc(e.rir||'–')}">`:''}`).join('')}</div></div>
+<div class="w4"><label for="pv-${e.id}">Enlace al vídeo (Drive, YouTube…)</label><input id="pv-${e.id}" data-f="pf" data-i="${i}" data-k="video" type="url" value="${esc(e.video)}" placeholder="https://drive.google.com/…"></div>
+<div class="w4"><label for="po-${e.id}">Indicación para el alumno</label><input id="po-${e.id}" data-f="pf" data-i="${i}" data-k="note" value="${esc(e.note)}"></div></div></div>`).join('')}
+<div class="row"><button class="btn" data-act="add">+ Añadir ejercicio</button>${S.pw<P.length-1?`<button class="btn alt" data-act="applynext">Aplicar el Día ${S.pd+1} a las semanas siguientes</button>`:''}${S.pw<P.length-1?`<button class="btn alt" data-act="copy">Copiar esta semana a la semana ${S.pw+2}</button>`:''}<button class="btn alt" data-act="addweek">+ Añadir semana</button></div>
+<p class="note">Los cambios se guardan solos y el alumno los ve al momento.</p>${copyPanel()}`}
+
+function logsV(){const ks=Object.keys(logs()).filter(k=>logs()[k].done||Object.keys(logs()[k].ex).length).sort((a,b)=>ord(b)-ord(a));
+ if(!ks.length)return '<p class="sub">Todavía no registró ningún entrenamiento.</p>';
+ return `<div class="list">${ks.map(k=>{const L=logs()[k];const[w,d]=k.split('-').map(Number);const r=report(k);
+  return `<button data-act="open" data-k="${k}"><b>Semana ${w+1} · Día ${d+1}</b> <span class="sub">${datef(L.date)}</span>${!L.done?'<span class="tag b">En curso</span>':!L.coach?'<span class="tag">Sin revisar</span>':''}${r.prs?`<span class="tag">${r.prs} récord${r.prs>1?'s':''}</span>`:''}<br><span class="sub">${r.done}/${r.total} series · Sueño ${L.sleep||'–'}/5 · Energía ${L.energy||'–'}/5${L.final?' · “'+esc(L.final.slice(0,60))+'”':''}</span></button>`}).join('')}</div>`}
+
+function profV(c){return `<div class="panel"><label class="lbl" for="c-name">Nombre</label><input id="c-name" data-f="cf" data-k="name" value="${esc(c.name)}">
+<label class="lbl" for="c-mail">Correo para entrar</label><input id="c-mail" type="email" value="${esc(c.email)}" readonly>
+<label class="lbl" for="c-goal">Objetivo</label><input id="c-goal" data-f="cf" data-k="goal" value="${esc(c.goal)}">
+<label class="lbl" for="c-notes">Notas privadas (solo las ves vos)</label><textarea id="c-notes" data-f="cf" data-k="notes">${esc(c.notes)}</textarea></div>
+<p class="note">Con la llave maestra podés entrar al perfil de cualquier alumno, cambiar su programa y corregir lo que registró.</p>
+<details class="panel"><summary><b>Importar datos de la maqueta</b></summary><p class="sub">Pegá acá el texto que copiaste desde la maqueta. Reemplaza el programa y los registros de ${esc(c.name)}.</p><textarea id="imp" style="min-height:120px"></textarea><button class="btn" data-act="import" style="margin-top:10px">Importar</button></details>`}
+
+const e1=s=>num(s.kg)?num(s.kg)*(1+(parseInt(s.reps)||0)/30):(parseInt(s.reps)||0);
+function alerts(cid){const LG=D.logs[cid]||{},out=[],by={};
+ for(const[k,L]of Object.entries(LG)){if(!L.done)continue;for(const e of Object.values(L.ex)){const sets=e.sets.filter(s=>s.done&&s.reps!=='');if(!sets.length)continue;(by[norm(e.name)]||(by[norm(e.name)]={name:e.name,h:[]})).h.push({o:ord(k),date:L.date,b:bestOf(sets),v:Math.max(...sets.map(e1))})}}
+ for(const x of Object.values(by)){if(!x.h.some(z=>num(z.b.kg)))continue;const h=x.h.sort((a,b)=>a.o-b.o).slice(-3);if(h.length<3||Math.floor(h[2].o/10)-Math.floor(h[0].o/10)<2)continue;if(Math.max(h[1].v,h[2].v)<=h[0].v*1.005)out.push({kind:'stall',title:x.name,text:`Sin progreso en las últimas 3 sesiones (desde el ${datef(h[0].date)}). Mejor serie reciente: ${setStr(h[2].b)}.`})}
+ const recent=Object.entries(LG).filter(([k,L])=>L.done).sort((a,b)=>ord(b[0])-ord(a[0]));
+ for(const[k,L]of recent.slice(0,4))for(const e of Object.values(L.ex))if(e.note&&/molest|dolor|duele|lesi/i.test(e.note))out.push({kind:'pain',title:e.name,text:`Molestia anotada${L.date?' el '+datef(L.date):''}: “${e.note}”`});
+ const r3=recent.slice(0,3);if(r3.length===3){const sl=r3.reduce((t,[k,L])=>t+(L.sleep||3),0)/3,en=r3.reduce((t,[k,L])=>t+(L.energy||3),0)/3;if(sl<=2.7||en<=2.7)out.push({kind:'rest',title:'Descanso y energía bajos',text:`Media de las últimas 3 sesiones: sueño ${kgf(sl.toFixed(1))}/5, energía ${kgf(en.toFixed(1))}/5.`})}
+ return out}
+function prioV(){const A=alerts(S.cid);if(!A.length)return '<p class="sub" style="margin:12px 0">Sin prioridades detectadas: todo progresa bien.</p>';
+ const lab={stall:'Estancado',pain:'Molestia',rest:'Recuperación'};
+ return `<section class="prio"><h2>Prioridades a tratar</h2>${A.map(a=>`<div class="pi"><span class="tag ${a.kind==='stall'?'r':a.kind==='pain'?'':'b'}">${lab[a.kind]}</span> <b>${esc(a.title)}</b><br><span>${esc(a.text)}</span></div>`).join('')}<p class="note" style="margin:8px 0 0">La app lo detecta sola: un ejercicio se marca como estancado si su mejor serie (peso y reps combinados) no mejora en 3 sesiones seguidas a lo largo de al menos 2 semanas.</p></section>`}
+function bodyV(){const B=(D.body[S.cid]||(D.body[S.cid]=[])).slice().sort((a,b)=>a.date<b.date?-1:1);const f=B[0],l=B[B.length-1];const coach=S.user==='coach';
+ const withPh=B.filter(b=>b.photos.length);
+ return `<h2 style="margin-top:14px">Progreso físico</h2><p class="sub">${coach?'Lo que cargues acá lo ve también el alumno.':'Tu entrenador ve lo mismo que vos.'}</p>
+${B.length?`<div class="chips" style="margin-top:10px">${MEAS.map(([k,n])=>`<button class="chip ${S.meas===k?'on':''}" data-act="meas" data-v="${k}">${n}</button>`).join('')}</div>
+<div class="fig" style="min-height:220px"><svg id="chart" role="img" aria-label="Evolución"></svg></div>
+<div class="scroll"><table><thead><tr><th>Medida</th><th class="n">Inicio · ${datef(f.date)}</th><th class="n">Hoy · ${datef(l.date)}</th><th class="n">Cambio</th></tr></thead><tbody>${MEAS.map(([k,n,u])=>{const a=num(f[k]),b=num(l[k]);const d=+(b-a).toFixed(1);return `<tr><td>${n}</td><td class="n">${a?kgf(a)+' '+u:'–'}</td><td class="n">${b?kgf(b)+' '+u:'–'}</td><td class="n">${a&&b?`<b>${d>0?'+':''}${kgf(d)} ${u}</b>`:'–'}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="sub">Todavía no hay registros.</p>'}
+${withPh.length?`<h2 style="margin-top:18px">Fotos</h2><div class="ph">${withPh.map(b=>b.photos.map(p=>`<figure><img src="${esc(phSrc(p))}" alt="Foto del ${esc(datef(b.date))}"><figcaption>${datef(b.date)}</figcaption></figure>`).join('')).join('')}</div>`:''}
+<section class="panel"><h2>Nuevo registro</h2><div class="pe"><div class="w2"><label for="b-date">Fecha</label><input id="b-date" type="date" value="${new Date().toISOString().slice(0,10)}"></div>${MEAS.map(([k,n,u])=>`<div><label for="b-${k}">${n} (${u})</label><input id="b-${k}" inputmode="decimal" placeholder="${l&&l[k]?esc(kgf(l[k])):''}"></div>`).join('')}
+<div class="w4"><label for="b-photos">Fotos (frente, perfil, espalda)</label><input id="b-photos" type="file" accept="image/*" multiple></div><div class="w4"><label for="b-note">Nota</label><input id="b-note"></div></div>
+<button class="btn" data-act="addbody" style="margin-top:12px">Guardar registro</button></section>
+${B.length?`<h2>Historial</h2><div class="list">${B.slice().reverse().map(b=>`<div class="hist"><b>${datef(b.date)}</b> <span class="sub">${MEAS.filter(([k])=>b[k]).map(([k,n,u])=>n+' '+kgf(b[k])+' '+u).join(' · ')}${b.photos.length?' · '+b.photos.length+' foto'+(b.photos.length>1?'s':''):''}</span>${b.note?`<br>${esc(b.note)}`:''} <button class="mini" data-act="delbody" data-v="${esc(b.id)}" aria-label="Borrar registro">✕</button></div>`).join('')}</div>`:''}`}
+function drawChart(){const s=document.getElementById('chart');if(!s)return;const B=(D.body[S.cid]||[]).filter(b=>num(b[S.meas])).sort((a,b)=>a.date<b.date?-1:1);const m=MEAS.find(x=>x[0]===S.meas);
+ const W=s.clientWidth,H=s.clientHeight;if(!W||B.length<1){s.innerHTML='';return}
+ const vs=B.map(b=>num(b[S.meas]));let lo=Math.min(...vs),hi=Math.max(...vs);if(hi-lo<1){lo-=.5;hi+=.5}const pad=(hi-lo)*.2;lo-=pad;hi+=pad;
+ const L=16,R=70,T=24,Bt=30;const x=i=>B.length===1?W/2:L+i*(W-L-R)/(B.length-1);const y=v=>T+(hi-v)/(hi-lo)*(H-T-Bt);
+ const pts=vs.map((v,i)=>x(i)+','+y(v)).join(' ');
+ s.innerHTML=`<polygon points="${x(0)},${H-Bt} ${pts} ${x(vs.length-1)},${H-Bt}" fill="var(--blue)" opacity=".12"/><polyline points="${pts}" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round"/>${vs.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="5" fill="var(--bg)" stroke="var(--blue)" stroke-width="3"/>${W>=520||i===0||i===vs.length-1?`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="13" fill="var(--soft)">${datef(B[i].date).split(' ')[1]}</text>`:''}`).join('')}<text x="${x(vs.length-1)+10}" y="${y(vs[vs.length-1])+5}" font-size="18" font-weight="700" fill="var(--ink)" font-family="Barlow Condensed,sans-serif">${kgf(vs[vs.length-1])} ${m[2]}</text>`}
+const chartRO=new ResizeObserver(()=>drawChart());
+function readImg(file){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,520/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.72))};im.onerror=()=>res(null);im.src=r.result};r.onerror=()=>res(null);r.readAsDataURL(file)})}
+async function addBody(){const rec={id:uid(),date:$('#b-date').value||new Date().toISOString().slice(0,10),note:$('#b-note').value.trim(),photos:[]};let any=false;
+ for(const[k]of MEAS){const v=num($('#b-'+k).value);rec[k]=v||'';if(v)any=true}
+ for(const f of [...($('#b-photos').files||[])].slice(0,4)){const d=await readImg(f);if(d){const blob=await (await fetch(d)).blob();const path=S.cid+'/'+uid()+'.jpg';const{error}=await SB.storage.from('fotos').upload(path,blob,{contentType:'image/jpeg'});if(error){toast('No se pudo subir una foto');continue}PHU[path]=d;rec.photos.push('sb:'+path);any=true}}
+ if(!any){toast('Cargá al menos una medida o una foto');return}
+ D.body[S.cid].push(rec);save();render();toast('Registro guardado')}
+function report(key){const L=logs()[key];const[w,d]=key.split('-').map(Number);const exs=prog()[w][d];let total=0,done=0,V=0,PV=0,prs=0,IMP=0;
+ const rows=exs.map(e=>{const x=L.ex[e.id];const N=x&&x.swap||e.name;const sets=x?x.sets.slice(0,nSets(e,x)).filter(s=>s.done&&s.reps!==''):[];total+=nSets(e,x);done+=sets.length;const v=vol(sets);V+=v;
+  const prev=prevOf(N,key);const pv=prev&&sets.length>=prev.sets.length?vol(prev.sets):0;if(pv)PV+=pv;else if(sets.length)PV=NaN;const b=bestOf(sets);const old=bestEver(N,key,true);const pr=!!(b&&old&&better(b,old));if(pr)prs++;
+  const imp=(x?x.sets:[]).filter((z,j)=>z.done&&improved(z,prev&&prev.sets[j])).length;IMP+=imp;return{e,N,imp,sw:!!(x&&x.swap),sets,v,pv,b,pr,note:x?x.note:'',cm:sets.map((z,j)=>z.c?'S'+(j+1)+': '+z.c:'').filter(Boolean)}});
+ return{L,w,d,rows,total,done,V,PV,prs,IMP}}
+const pct=(a,b)=>b&&isFinite(b)?Math.round((a-b)/b*100):null;
+const dl=p=>p==null?'–':`<span class="${p>=0?'up':'down'}">${p>0?'+':''}${p}%</span>`;
+function openReport(key){const r=report(key),L=r.L,c=client();const pv=pct(r.V,r.PV);
+ $('#sheetIn').innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">Reporte · Semana ${r.w+1} · Día ${r.d+1}</h2><button class="mini" data-act="close" aria-label="Cerrar">✕</button></div>
+<p class="sub">${esc(c.name)} · ${datef(L.date)}</p>
+<div class="kpis"><div><b>${r.done}/${r.total}</b><span>Series hechas</span></div><div><b>${Math.round(r.V).toLocaleString('es')} kg</b><span>Volumen total ${pv!=null?'· '+dl(pv)+' vs anterior':''}</span></div><div><b>${r.prs}</b><span>Récords nuevos</span></div><div><b>${r.IMP}</b><span>Series mejoradas</span></div><div><b>${L.sleep||'–'} / ${L.energy||'–'}</b><span>Sueño / Energía</span></div></div>
+<div class="scroll"><table class="stack"><thead><tr><th>Ejercicio</th><th>Series</th><th>Mejor serie</th><th>Volumen</th><th>Vs anterior</th></tr></thead><tbody>
+${r.rows.map(x=>`<tr><td data-l="Ejercicio"><span><b>${esc(x.N)}</b>${x.sw?`<br><span class="sub">En lugar de ${esc(x.e.name)}</span>`:''}${x.pr?'<span class="tag">Récord</span>':''}${x.imp?`<span class="tag" style="background:light-dark(#2e9b48,#5fd17a);color:#fff">${x.imp} mejora${x.imp>1?'s':''}</span>`:''}${x.note?`<br><span class="sub">${esc(x.note)}</span>`:''}${x.cm.length?`<br><span class="sub">${x.cm.map(esc).join(' · ')}</span>`:''}</span></td><td data-l="Series"><span>${x.sets.map(s=>esc(setStr(s).replace(' kg × ','×'))).join(' · ')||'–'}${[...Array(+x.e.sets).keys()].some(j=>(x.e.kgs||[])[j]||(x.e.rps||[])[j]||(x.e.rirs||[])[j])?`<br><span class="sub">Objetivo: ${[...Array(+x.e.sets).keys()].map(j=>esc([(x.e.kgs||[])[j]?kgf(x.e.kgs[j]):'',((x.e.rps||[])[j]||x.e.reps)].filter(Boolean).join('×')+((x.e.rirs||[])[j]?' @'+x.e.rirs[j]:''))).join(' · ')}</span>`:''}</span></td><td class="n" data-l="Mejor serie">${x.b?esc(setStr(x.b)):'–'}</td><td class="n" data-l="Volumen">${x.v?Math.round(x.v).toLocaleString('es')+' kg':'–'}</td><td class="n" data-l="Vs anterior">${x.v&&x.pv?dl(pct(x.v,x.pv)):'–'}</td></tr>`).join('')}</tbody></table></div>
+${L.pre?`<p><b>Pre-entreno:</b> ${esc(L.pre)}</p>`:''}${L.final?`<p><b>Comentario final:</b> ${esc(L.final)}</p>`:''}
+${S.user==='coach'?`<label class="lbl" for="f-coach">Consideraciones del entrenador</label><textarea id="f-coach" data-f="coach" data-k="${key}" placeholder="Devolución para ${esc(c.name.split(' ')[0])}…">${esc(L.coach)}</textarea>`:L.coach?`<div class="coach"><b>Consideraciones del entrenador</b><br>${esc(L.coach)}</div>`:''}
+<div class="row" style="margin-top:14px"><button class="btn" data-act="copyrep" data-k="${key}">Copiar reporte (para WhatsApp)</button><button class="btn alt" data-act="close">Cerrar</button></div>`;
+ $('#sheet').hidden=false}
+function repText(key){const r=report(key),L=r.L;return [`Reporte ${client().name} · Semana ${r.w+1} · Día ${r.d+1} (${datef(L.date)})`,`Sueño ${L.sleep||'-'}/5 · Energía ${L.energy||'-'}/5 · Series ${r.done}/${r.total} · Volumen ${Math.round(r.V)} kg`,...r.rows.map(x=>`- ${x.N}${x.sw?' (en lugar de '+x.e.name+')':''}: ${x.sets.map(s=>setStr(s).replace(' kg × ','×')).join(', ')||'sin registrar'}${x.pr?' · RÉCORD':''}${x.imp?' · '+x.imp+' serie'+(x.imp>1?'s':'')+' mejorada'+(x.imp>1?'s':''):''}${x.note?' ('+x.note+')':''}${x.cm.length?' ['+x.cm.join('; ')+']':''}`),L.final?'Comentario: '+L.final:'',L.coach?'Entrenador: '+L.coach:''].filter(Boolean).join('\n')}
+
+let tEnd=0,tTot=1,tInt;
+const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function tick(){const left=Math.max(0,Math.ceil((tEnd-Date.now())/1000));$('#tTime').textContent=mmss(left);$('#tBar').style.width=Math.min(100,100*left/tTot)+'%';if(left<=0){clearInterval(tInt);$('#timer').classList.add('over');$('#tName').textContent='Descanso terminado: a por la siguiente serie'}}
+function startTimer(sec,name){tTot=sec;tEnd=Date.now()+sec*1000;$('#timer').classList.remove('over');$('#timer').hidden=false;$('#tName').textContent='Descanso · '+name;clearInterval(tInt);tick();tInt=setInterval(tick,250)}
+$('#tAdd').onclick=()=>{tEnd+=15000;tTot+=15;$('#timer').classList.remove('over');clearInterval(tInt);tick();tInt=setInterval(tick,250)};
+$('#tSkip').onclick=()=>{clearInterval(tInt);$('#timer').hidden=true};
+
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,v=b.dataset.v;const i=+b.dataset.i;
+ if(a==='close'&&ev.target.closest('#sheet')){$('#sheet').hidden=true;if(S.user)render();return}
+ const P=S.user?prog():null;
+ switch(a){
+ case'login_old':S.user=b.dataset.u==='coach'?'coach':'client';S.view=null;if(S.user==='client'){S.cid=b.dataset.u;S.ctab='train';const P=prog();let f=landing();if(f){S.w=f[0];S.d=f[1]}}break;
+ case'logout':SB&&SB.auth.signOut().finally(()=>{try{if(!dirty)localStorage.removeItem(LKEY())}catch(e){}location.reload()});return;
+ case'back':S.view=null;$('#timer').hidden=true;break;
+ case'asclient':{S.view='client';S.ctab='train';const P=prog();let f=landing();if(f){S.w=f[0];S.d=f[1]}break}
+ case'cw':S.w=+v;S.d=Math.min(S.d,P[S.w].length-1);break;
+ case'cd':S.d=+v;break;
+ case'pw':S.pw=+v;S.pd=Math.min(S.pd,P[S.pw].length-1);break;
+ case'pd':S.pd=+v;break;
+ case'pick':S.cid=v;break;
+ case'tab':S.tab=v;break;
+ case'ctab':S.ctab=v;$('#timer').hidden=true;break;
+ case'meas':S.meas=v;break;
+ case'addbody':addBody();return;
+ case'delbody':D.body[S.cid]=D.body[S.cid].filter(b=>b.id!==v);save();toast('Registro borrado');break;
+ case'rate':{const L=getLog(S.w+'-'+S.d,true);L[b.dataset.k]=+v;save();break}
+ case'done':{const row=b.closest('.set');const e=P[S.w][S.d].find(x=>x.id===row.dataset.e);const L=getLog(S.w+'-'+S.d,true);const x=exLog(L,e);const st=x.sets[+row.dataset.s];
+  const [ik,ir]=row.querySelectorAll('input[data-f=kg],input[data-f=reps]');const iq=row.querySelector('input[data-f=rir]');const N=x.swap||e.name;st.done=!st.done;row.classList.remove('pr');
+  if(st.done){if(!ik.value&&ik.placeholder!=='kg'){ik.value=ik.placeholder}if(!ir.value&&ir.placeholder!=='reps'){ir.value=ir.placeholder}st.kg=ik.value.trim();st.reps=ir.value.trim();st.rir=iq?iq.value.trim():'';startTimer(+e.rest,N);const old=bestEver(N,S.w+'-'+S.d,true);const mine=bestOf(x.sets.filter((z,j)=>z.done&&z.reps!==''&&j!==+row.dataset.s));if(st.reps&&old&&better(st,old)&&better(st,mine)){row.classList.add('pr');toast('¡Nuevo récord en '+N+'! '+setStr(st))}}
+  row.classList.toggle('done',st.done);{const pv=prevOf(N,S.w+'-'+S.d);const pp=pv&&pv.sets[+row.dataset.s];const im=st.done&&improved(st,pp);row.classList.toggle('imp',im);const bd=row.querySelector('.impb');if(bd)bd.textContent=im?'Mejora vs. la vez anterior: '+impTxt(st,pp):'';if(im&&!row.classList.contains('pr'))toast('Mejora en la serie '+(+row.dataset.s+1)+': '+impTxt(st,pp))}save();return}
+ case'finish':{const k=S.w+'-'+S.d;const L=getLog(k,true);if(!L.done){L.done=true;save()}render();openReport(k);return}
+ case'open':openReport(b.dataset.k);return;
+ case'copyrep':{const t=repText(b.dataset.k);navigator.clipboard?.writeText(t).then(()=>toast('Reporte copiado'),()=>toast('No se pudo copiar en este navegador'));return}
+ case'add':P[S.pw][S.pd].push({id:uid(),...E('Nuevo ejercicio',3,'8-12','2',90)});save();break;
+ case'del':P[S.pw][S.pd].splice(i,1);save();toast('Ejercicio quitado');break;
+ case'up':if(i>0){const L=P[S.pw][S.pd];[L[i-1],L[i]]=[L[i],L[i-1]];save()}break;
+ case'copy':P[S.pw+1]=copyWeek(P[S.pw]);save();toast(`Semana ${S.pw+1} copiada a la semana ${S.pw+2}`);break;
+ case'addweek':P.push(copyWeek(P[P.length-1]));S.pw=P.length-1;save();toast(`Semana ${P.length} añadida`);break;
+ case'ask':S.askEx=v;S.ctab='chat';$('#timer').hidden=true;render();window.scrollTo(0,0);return;
+ case'noex':S.askEx=null;break;
+ case'send':{const t=$('#m-text').value.trim();if(!t){toast('Escribí un mensaje');return}const ex=v==='c'?(S.askEx||''):'';b.disabled=true;SB.from('messages').insert({client_id:S.cid,sender:v,ex,text:t}).select().single().then(({data,error})=>{b.disabled=false;if(error){toast('No se pudo enviar');return}if(!msgs().some(m=>m.id===data.id))msgs().push(toMsg(data));S.askEx=null;render();toast('Mensaje enviado')});return}
+ case'addnote':{const t=$('#n-t').value.trim();if(!t){toast('Escribí la nota');return}notes().push({id:uid(),w:+$('#n-w').value,kind:$('#n-k').value,text:t,done:false});save();toast('Nota guardada');break}
+ case'notedone':{const nn=notes().find(z=>z.id===v);if(nn)nn.done=!nn.done;save();break}
+ case'notedel':D.notes[S.cid]=notes().filter(z=>z.id!==v);save();toast('Nota borrada');break;
+ case'cpprog':{let to=$('#cp-to').value;if(!to)return;
+  D.prog[to]=prog().map(copyWeek);save();const nm=D.clients.find(k=>k.id===to).name;toast('Programa copiado a '+nm);break}
+ case'addk':{const min=num($('#k-min').value),km=num($('#k-km').value);if(!min&&!km){toast('Cargá el tiempo o la distancia');return}cardio().push({id:uid(),type:$('#k-type').value,date:$('#k-date').value,min:min||'',km:km||'',hr:$('#k-hr').value.trim(),rpe:$('#k-rpe').value.trim(),note:$('#k-note').value.trim()});save();toast('Actividad guardada');break}
+ case'delk':D.cardio[S.cid]=cardio().filter(z=>z.id!==v);save();toast('Actividad borrada');break;
+ case'addset':case'remset':{const e=P[S.w][S.d].find(z=>z.id===v);const L=getLog(S.w+'-'+S.d,true);const x=exLog(L,e);const n=nSets(e,x);if(a==='remset'){if(n<=1)return;const last=x.sets[n-1];if(last&&last.done){toast('Primero desmarcá la última serie');return}x.extra=(x.extra||0)-1;x.sets.length=Math.min(x.sets.length,n-1)}else{x.extra=(x.extra||0)+1;exLog(L,e)}save();break}
+ case'pset':{const e=P[S.pw][S.pd][i];e.sets=Math.max(1,Math.min(10,+e.sets+(+v)));save();break}
+ case'cmt':S.cmt=v;render();{const el=document.getElementById('sc-'+v);if(el)el.focus()}return;
+ case'swap':S.swapEdit=v;render();{const el=document.getElementById('sw-'+v);if(el){el.focus();el.select()}}return;
+ case'swapcancel':S.swapEdit=null;break;
+ case'swapok':{const e=P[S.w][S.d].find(z=>z.id===v);const nv=$('#sw-'+v).value.trim();const L=getLog(S.w+'-'+S.d,true);const x=exLog(L,e);if(nv&&norm(nv)!==norm(e.name))x.swap=nv;else delete x.swap;x.name=x.swap||e.name;S.swapEdit=null;save();toast(x.swap?'Ejercicio cambiado en esta sesión':'Ejercicio original');break}
+ case'swapundo':{const e=P[S.w][S.d].find(z=>z.id===v);const L=getLog(S.w+'-'+S.d,true);const x=exLog(L,e);delete x.swap;x.name=e.name;save();break}
+ case'applynext':{let n=0;for(let w=S.pw+1;w<P.length;w++){const L=logs()[w+'-'+S.pd];if(L&&Object.keys(L.ex).length)continue;P[w][S.pd]=P[S.pw][S.pd].map(e=>({...e,kgs:[...(e.kgs||[])],rps:[...(e.rps||[])],rirs:[...(e.rirs||[])],id:uid()}));n++}save();toast(n?`Día ${S.pd+1} aplicado a ${n} semana${n>1?'s':''} siguiente${n>1?'s':''}`:'No hay semanas siguientes sin registros');break}
+ case'newprog':{const w=Math.max(1,Math.min(16,parseInt($('#np-w').value)||4)),d=Math.max(1,Math.min(7,parseInt($('#np-d').value)||4));D.prog[S.cid]=Array.from({length:w},()=>Array.from({length:d},()=>[]));S.pw=0;S.pd=0;save();toast('Programa creado: ahora agregá ejercicios');break}
+ case'cpfrom':{const f=$('#cp-from').value;if(!f)return;D.prog[S.cid]=(D.prog[f]||[]).map(copyWeek);S.pw=0;S.pd=0;save();toast('Programa copiado');break}
+ case'approve':{SB.from('profiles').update({approved:true}).eq('id',v).then(({error})=>{if(error){toast('No se pudo aprobar');return}const k=D.pending.find(z=>z.id===v);D.pending=D.pending.filter(z=>z.id!==v);if(k){D.clients.push(k);D.prog[k.id]=D.prog[k.id]||[];D.logs[k.id]=D.logs[k.id]||{};last[k.id+'p']=JSON.stringify([k.name,k.goal]);S.cid=k.id;S.tab='prog'}render();toast('Alumno aprobado')});return}
+ case'auth':S.auth=v;break;
+ case'reload':location.reload();return;
+ case'import':{try{const o=JSON.parse($('#imp').value);if(!o||!Array.isArray(o.prog))throw 0;D.prog[S.cid]=o.prog;D.logs[S.cid]=o.logs||{};D.body[S.cid]=o.body||[];D.cardio[S.cid]=o.cardio||[];if(o.notes)D.notes[S.cid]=o.notes;save();toast('Datos importados');S.tab='prog'}catch(e){toast('Ese texto no es válido')}break}
+ default:return}
+ render()});
+
+document.addEventListener('input',ev=>{const t=ev.target,f=t.dataset.f;if(!f)return;const val=t.value;
+ if(f==='pk'){const e=prog()[S.pw][S.pd][+t.dataset.i];const a=t.dataset.a||'kgs';(e[a]||(e[a]=[]))[+t.dataset.j]=val.trim();save();return}
+ if(f==='pf'){const e=prog()[S.pw][S.pd][+t.dataset.i];const k=t.dataset.k;e[k]=k==='askRir'?t.checked:k==='sets'?Math.max(1,Math.min(10,parseInt(val)||1)):k==='rest'?+val:val;save();return}
+ if(f==='cf'){client()[t.dataset.k]=val;save();if(t.dataset.k==='name'){const on=document.querySelector('.chip.on[data-act=pick]');if(on)on.textContent=val}return}
+ if(f==='coach'){logs()[t.dataset.k].coach=val;save();return}
+ const L=getLog(S.w+'-'+S.d,true);
+ if(f==='sc'){const row=t.closest('.set');const e=prog()[S.w][S.d].find(x=>x.id===row.dataset.e);exLog(L,e).sets[+row.dataset.s].c=val;save();return}
+ if(f==='kg'||f==='reps'||f==='rir'){const row=t.closest('.set');const e=prog()[S.w][S.d].find(x=>x.id===row.dataset.e);const st=exLog(L,e).sets[+row.dataset.s];st[f]=val.trim();if(f!=='kg'&&(st.kg===''||st.kg==null)){const ki=row.querySelector('input[data-f=kg]');if(ki&&ki.value)st.kg=ki.value.trim()}}
+ else if(f==='note'){const e=prog()[S.w][S.d].find(x=>x.id===t.dataset.e);exLog(L,e).note=val}
+ else L[f]=val;
+ save()});
+document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.f==='pf'&&(t.dataset.k==='sets'||t.dataset.k==='askRir'))render()});
+$('#sheet').addEventListener('click',ev=>{if(ev.target.id==='sheet'){$('#sheet').hidden=true;render()}});
+document.addEventListener('submit',ev=>{if(ev.target.id==='authf')authSubmit(ev)});
+if(SB)S.user='boot';render();
+if(SB){SB.auth.onAuthStateChange((ev,ses)=>{if(ev==='PASSWORD_RECOVERY'){S.user=null;S.auth='newpass';render()}});
+ SB.auth.getSession().then(({data})=>{if(data.session&&S.auth!=='newpass')loadAll(data.session.user);else{if(S.user==='boot')S.user=null;render()}}).catch(()=>{S.user=null;render()})}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
