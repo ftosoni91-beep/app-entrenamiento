@@ -351,7 +351,7 @@ function profV(c){return `<div class="panel"><label class="lbl" for="c-name">Nom
 <label class="lbl" for="c-goal">Objetivo</label><input id="c-goal" data-f="cf" data-k="goal" value="${esc(c.goal)}">
 <label class="lbl" for="c-notes">Notas privadas (solo las ves vos)</label><textarea id="c-notes" data-f="cf" data-k="notes">${esc(c.notes)}</textarea></div>
 <p class="note">Con la llave maestra podés entrar al perfil de cualquier alumno, cambiar su programa y corregir lo que registró.</p>
-<details class="panel"><summary><b>Importar datos de la maqueta</b></summary><p class="sub">Pegá acá el texto que copiaste desde la maqueta. Reemplaza el programa y los registros de ${esc(c.name)}.</p><textarea id="imp" style="min-height:120px"></textarea><button class="btn" data-act="import" style="margin-top:10px">Importar</button></details>`}
+<details class="panel"><summary><b>Importar datos o programa</b></summary><p class="sub">Elegí el archivo que te pasó Claude, o pegá el texto. Reemplaza lo que traiga (por ejemplo, el programa) y deja igual lo demás de ${esc(c.name)}.</p><input type="file" id="imp-file" accept=".json,.txt,text/plain,application/json" style="margin:8px 0"><textarea id="imp" style="min-height:120px" placeholder="…o pegá el texto acá"></textarea><button class="btn" data-act="import" style="margin-top:10px">Importar</button></details>`}
 
 const e1=s=>num(s.kg)?num(s.kg)*(1+(parseInt(s.reps)||0)/30):(parseInt(s.reps)||0);
 function alerts(cid){const LG=D.logs[cid]||{},out=[],by={};
@@ -468,7 +468,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  case'approve':{SB.from('profiles').update({approved:true}).eq('id',v).then(({error})=>{if(error){toast('No se pudo aprobar');return}const k=D.pending.find(z=>z.id===v);D.pending=D.pending.filter(z=>z.id!==v);if(k){D.clients.push(k);D.prog[k.id]=D.prog[k.id]||[];D.logs[k.id]=D.logs[k.id]||{};last[k.id+'p']=JSON.stringify([k.name,k.goal]);S.cid=k.id;S.tab='prog'}render();toast('Alumno aprobado')});return}
  case'auth':S.auth=v;break;
  case'reload':location.reload();return;
- case'import':{try{const o=JSON.parse($('#imp').value);if(!o||!Array.isArray(o.prog))throw 0;D.prog[S.cid]=o.prog;D.logs[S.cid]=o.logs||{};D.body[S.cid]=o.body||[];D.cardio[S.cid]=o.cardio||[];if(o.notes)D.notes[S.cid]=o.notes;save();toast('Datos importados');S.tab='prog'}catch(e){toast('Ese texto no es válido')}break}
+ case'import':{try{const o=JSON.parse($('#imp').value);if(!o||!Array.isArray(o.prog))throw 0;D.prog[S.cid]=o.prog;if(o.logs)D.logs[S.cid]=o.logs;if(o.body)D.body[S.cid]=o.body;if(o.cardio)D.cardio[S.cid]=o.cardio;if(o.notes)D.notes[S.cid]=o.notes;save();toast('Datos importados');S.tab='prog'}catch(e){toast('Ese texto no es válido')}break}
  default:return}
  render()});
 
@@ -491,6 +491,7 @@ if(SB){SB.auth.onAuthStateChange((ev,ses)=>{if(ev==='PASSWORD_RECOVERY'){S.user=
  SB.auth.getSession().then(({data})=>{if(data.session&&S.auth!=='newpass')loadAll(data.session.user);else{if(S.user==='boot')S.user=null;render()}}).catch(()=>{S.user=null;render()})}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
+document.addEventListener('change',e=>{if(e.target.id!=='imp-file'||!e.target.files[0])return;const r=new FileReader();r.onload=()=>{const t=document.getElementById('imp');if(t)t.value=r.result;toast('Archivo cargado: tocá Importar')};r.readAsText(e.target.files[0])});
 </script>
 </body>
 </html>
