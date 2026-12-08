@@ -176,7 +176,9 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let n=0;const uid=()=>'e'+Date.now().toString(36)+(n++);
 const E=(name,sets,reps,rir,rest,video='',note='')=>({name,sets,reps,rir,rest,video,note});
-const MEAS=[['weight','Peso','kg'],['waist','Cintura','cm'],['hip','Cadera','cm'],['chest','Pecho','cm'],['arm','Brazo','cm'],['thigh','Muslo','cm']];
+const MEAS=[['weight','Peso','kg'],['umbUp','Ombligo 3 dedos arriba','cm'],['umb','Ombligo','cm'],['umbDown','Ombligo 3 dedos abajo','cm'],['chest','Pecho','cm'],['armR','Brazo derecho','cm'],['armL','Brazo izquierdo','cm'],['thighR','Muslo derecho','cm'],['thighL','Muslo izquierdo','cm']];
+const MEAS_OLD=[['waist','Cintura','cm'],['hip','Cadera','cm'],['arm','Brazo','cm'],['thigh','Muslo','cm']];
+const measOf=B=>MEAS.concat(MEAS_OLD.filter(([k])=>B.some(b=>num(b[k])))).filter(([k])=>k==='weight'||B.some(b=>num(b[k])));
 const copyWeek=wk=>wk.map(day=>day.map(e=>({...e,kgs:[...(e.kgs||[])],rps:[...(e.rps||[])],rirs:[...(e.rirs||[])],id:uid()})));
 const SB=window.supabase&&window.CFG&&window.CFG.url?window.supabase.createClient(window.CFG.url,window.CFG.key):null;
 let D={clients:[],pending:[],prog:{},logs:{},body:{},cardio:{},notes:{},msgs:{},seen:{}};let ME=null;const last={};
@@ -381,15 +383,15 @@ function prioV(){const A=alerts(S.cid);if(!A.length)return '<p class="sub" style
 function bodyV(){const B=(D.body[S.cid]||(D.body[S.cid]=[])).slice().sort((a,b)=>a.date<b.date?-1:1);const f=B[0],l=B[B.length-1];const coach=S.user==='coach';
  const withPh=B.filter(b=>b.photos.length);
  return `<h2 style="margin-top:14px">Progreso físico</h2><p class="sub">${coach?'Lo que cargues acá lo ve también el alumno.':'Tu entrenador ve lo mismo que vos.'}</p>
-${B.length?`<div class="chips" style="margin-top:10px">${MEAS.map(([k,n])=>`<button class="chip ${S.meas===k?'on':''}" data-act="meas" data-v="${k}">${n}</button>`).join('')}</div>
+${B.length?`<div class="chips" style="margin-top:10px">${measOf(B).map(([k,n])=>`<button class="chip ${S.meas===k?'on':''}" data-act="meas" data-v="${k}">${n}</button>`).join('')}</div>
 <div class="fig" style="min-height:220px"><svg id="chart" role="img" aria-label="Evolución"></svg></div>
-<div class="scroll"><table><thead><tr><th>Medida</th><th class="n">Inicio · ${datef(f.date)}</th><th class="n">Hoy · ${datef(l.date)}</th><th class="n">Cambio</th></tr></thead><tbody>${MEAS.map(([k,n,u])=>{const a=num(f[k]),b=num(l[k]);const d=+(b-a).toFixed(1);return `<tr><td>${n}</td><td class="n">${a?kgf(a)+' '+u:'–'}</td><td class="n">${b?kgf(b)+' '+u:'–'}</td><td class="n">${a&&b?`<b>${d>0?'+':''}${kgf(d)} ${u}</b>`:'–'}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="sub">Todavía no hay registros.</p>'}
+<div class="scroll"><table><thead><tr><th>Medida</th><th class="n">Inicio · ${datef(f.date)}</th><th class="n">Hoy · ${datef(l.date)}</th><th class="n">Cambio</th></tr></thead><tbody>${measOf(B).map(([k,n,u])=>{const a=num(f[k]),b=num(l[k]);const d=+(b-a).toFixed(1);return `<tr><td>${n}</td><td class="n">${a?kgf(a)+' '+u:'–'}</td><td class="n">${b?kgf(b)+' '+u:'–'}</td><td class="n">${a&&b?`<b>${d>0?'+':''}${kgf(d)} ${u}</b>`:'–'}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="sub">Todavía no hay registros.</p>'}
 ${withPh.length?`<h2 style="margin-top:18px">Fotos</h2><div class="ph">${withPh.map(b=>b.photos.map(p=>`<figure><img src="${esc(phSrc(p))}" alt="Foto del ${esc(datef(b.date))}"><figcaption>${datef(b.date)}</figcaption></figure>`).join('')).join('')}</div>`:''}
 <section class="panel"><h2>Nuevo registro</h2><div class="pe"><div class="w2"><label for="b-date">Fecha</label><input id="b-date" type="date" value="${new Date().toISOString().slice(0,10)}"></div>${MEAS.map(([k,n,u])=>`<div><label for="b-${k}">${n} (${u})</label><input id="b-${k}" inputmode="decimal" placeholder="${l&&l[k]?esc(kgf(l[k])):''}"></div>`).join('')}
 <div class="w4"><label for="b-photos">Fotos (frente, perfil, espalda)</label><input id="b-photos" type="file" accept="image/*" multiple></div><div class="w4"><label for="b-note">Nota</label><input id="b-note"></div></div>
 <button class="btn" data-act="addbody" style="margin-top:12px">Guardar registro</button></section>
-${B.length?`<h2>Historial</h2><div class="list">${B.slice().reverse().map(b=>`<div class="hist"><b>${datef(b.date)}</b> <span class="sub">${MEAS.filter(([k])=>b[k]).map(([k,n,u])=>n+' '+kgf(b[k])+' '+u).join(' · ')}${b.photos.length?' · '+b.photos.length+' foto'+(b.photos.length>1?'s':''):''}</span>${b.note?`<br>${esc(b.note)}`:''} <button class="mini" data-act="delbody" data-v="${esc(b.id)}" aria-label="Borrar registro">✕</button></div>`).join('')}</div>`:''}`}
-function drawChart(){const s=document.getElementById('chart');if(!s)return;const B=(D.body[S.cid]||[]).filter(b=>num(b[S.meas])).sort((a,b)=>a.date<b.date?-1:1);const m=MEAS.find(x=>x[0]===S.meas);
+${B.length?`<h2>Historial</h2><div class="list">${B.slice().reverse().map(b=>`<div class="hist"><b>${datef(b.date)}</b> <span class="sub">${MEAS.concat(MEAS_OLD).filter(([k])=>b[k]).map(([k,n,u])=>n+' '+kgf(b[k])+' '+u).join(' · ')}${b.photos.length?' · '+b.photos.length+' foto'+(b.photos.length>1?'s':''):''}</span>${b.note?`<br>${esc(b.note)}`:''} <button class="mini" data-act="delbody" data-v="${esc(b.id)}" aria-label="Borrar registro">✕</button></div>`).join('')}</div>`:''}`}
+function drawChart(){const s=document.getElementById('chart');if(!s)return;const B=(D.body[S.cid]||[]).filter(b=>num(b[S.meas])).sort((a,b)=>a.date<b.date?-1:1);const m=MEAS.concat(MEAS_OLD).find(x=>x[0]===S.meas);
  const W=s.clientWidth,H=s.clientHeight;if(!W||B.length<1){s.innerHTML='';return}
  const vs=B.map(b=>num(b[S.meas]));let lo=Math.min(...vs),hi=Math.max(...vs);if(hi-lo<1){lo-=.5;hi+=.5}const pad=(hi-lo)*.2;lo-=pad;hi+=pad;
  const L=16,R=70,T=24,Bt=30;const x=i=>B.length===1?W/2:L+i*(W-L-R)/(B.length-1);const y=v=>T+(hi-v)/(hi-lo)*(H-T-Bt);
