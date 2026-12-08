@@ -179,11 +179,11 @@ const E=(name,sets,reps,rir,rest,video='',note='')=>({name,sets,reps,rir,rest,vi
 const MEAS=[['weight','Peso','kg'],['waist','Cintura','cm'],['hip','Cadera','cm'],['chest','Pecho','cm'],['arm','Brazo','cm'],['thigh','Muslo','cm']];
 const copyWeek=wk=>wk.map(day=>day.map(e=>({...e,kgs:[...(e.kgs||[])],rps:[...(e.rps||[])],rirs:[...(e.rirs||[])],id:uid()})));
 const SB=window.supabase&&window.CFG&&window.CFG.url?window.supabase.createClient(window.CFG.url,window.CFG.key):null;
-let D={clients:[],pending:[],prog:{},logs:{},body:{},cardio:{},notes:{},msgs:{}};let ME=null;const last={};
+let D={clients:[],pending:[],prog:{},logs:{},body:{},cardio:{},notes:{},msgs:{},seen:{}};let ME=null;const last={};
 const S={user:null,cid:null,w:0,d:0,tab:'prog',pw:0,pd:0,ctab:'train',meas:'weight',auth:'login'};
 const syncMsg=t=>{const el=document.getElementById('sync');if(el)el.textContent=t};
 const LKEY=()=>'entreno-'+(ME?ME.id:'x');
-function colsOf(cid){const lg={},fb={};for(const[k,L]of Object.entries(D.logs[cid]||{})){const{coach,...rest}=L;lg[k]=rest;if(coach)fb[k]=coach}return{prog:D.prog[cid]||[],logs:lg,body:D.body[cid]||[],cardio:D.cardio[cid]||[],feedback:fb}}
+function colsOf(cid){const lg={},fb={};for(const[k,L]of Object.entries(D.logs[cid]||{})){const{coach,...rest}=L;lg[k]=rest;if(coach)fb[k]=coach}if(D.seen[cid]&&Object.keys(D.seen[cid]).length)fb._seen=D.seen[cid];return{prog:D.prog[cid]||[],logs:lg,body:D.body[cid]||[],cardio:D.cardio[cid]||[],feedback:fb}}
 let saveT,saving=false,again=false,dirty=false;const save=()=>{dirty=true;try{localStorage.setItem(LKEY(),JSON.stringify({D,dirty:true}))}catch(e){}clearTimeout(saveT);saveT=setTimeout(flush,800);syncMsg('· guardando…')};
 async function flush(){if(!SB||!ME)return;if(saving){again=true;return}saving=true;let ok=true;
  try{for(const c of D.clients){const cols=colsOf(c.id),upd={};for(const k of Object.keys(cols)){const j=JSON.stringify(cols[k]);if(last[c.id+k]!==j)upd[k]=[cols[k],j]}
@@ -204,11 +204,11 @@ async function loadAll(user){syncMsg('· cargando…');
  const cd=await SB.from('client_data').select('*').in('client_id',ids);
  const ms=await SB.from('messages').select('*').in('client_id',ids).order('created_at');
  const cn=me.role==='coach'?await SB.from('coach_notes').select('*'):{data:[]};
- D={clients:[],pending:[],prog:{},logs:{},body:{},cardio:{},notes:{},msgs:{}};
+ D={clients:[],pending:[],prog:{},logs:{},body:{},cardio:{},notes:{},msgs:{},seen:{}};
  for(const x of profs){const c={id:x.id,name:x.name||x.email||'Sin nombre',email:x.email||'',goal:x.goal||'',notes:'',role:x.role};if(x.role!=='coach'&&!x.approved){D.pending.push(c);continue}D.clients.push(c);last[c.id+'p']=JSON.stringify([c.name,c.goal])}
- for(const r of cd.data||[]){const id=r.client_id;D.prog[id]=r.prog||[];D.logs[id]=r.logs||{};D.body[id]=r.body||[];D.cardio[id]=r.cardio||[];const fb=r.feedback||{};
+ for(const r of cd.data||[]){const id=r.client_id;D.prog[id]=r.prog||[];D.logs[id]=r.logs||{};D.body[id]=r.body||[];D.cardio[id]=r.cardio||[];const fb=r.feedback||{};D.seen[id]=fb._seen||{};
   const cols={prog:D.prog[id],logs:D.logs[id],body:D.body[id],cardio:D.cardio[id],feedback:fb};for(const k in cols)last[id+k]=JSON.stringify(cols[k]);
-  for(const k in fb)if(D.logs[id][k])D.logs[id][k].coach=fb[k]}
+  for(const k in fb)if(k!=='_seen'&&D.logs[id][k])D.logs[id][k].coach=fb[k]}
  for(const r of cn.data||[]){D.notes[r.client_id]=r.notes||[];const c=D.clients.find(z=>z.id===r.client_id);if(c)c.notes=r.private_text||'';last[r.client_id+'n']=JSON.stringify([r.notes||[],r.private_text||''])}
  for(const r of ms.data||[])(D.msgs[r.client_id]||(D.msgs[r.client_id]=[])).push(toMsg(r));
  try{const loc=JSON.parse(localStorage.getItem(LKEY()));if(loc&&loc.dirty&&loc.D){for(const c of D.clients){for(const k of['prog','logs','body','cardio','notes']){if(loc.D[k]&&loc.D[k][c.id]!==undefined)D[k][c.id]=loc.D[k][c.id]}}toast('Recuperé cambios que no se habían guardado');setTimeout(flush,500)}}catch(e){}
@@ -304,11 +304,12 @@ ${e.video?`<a class="vid" href="${esc(e.video)}" target="_blank" rel="noopener">
 <div class="row" style="margin-top:6px;gap:6px"><button class="ask" data-act="addset" data-v="${e.id}">+ Serie</button>${nSets(e,x)>1?`<button class="ask" data-act="remset" data-v="${e.id}">− Serie</button>`:''}${x&&x.extra?`<span class="sub" style="font-size:14px">${x.extra>0?'+':''}${x.extra} serie${Math.abs(x.extra)>1?'s':''} respecto al programa</span>`:''}</div>
 <textarea id="nt-${e.id}" data-f="note" data-e="${e.id}" placeholder="Técnica / molestias (opcional)">${esc(x?x.note:'')}</textarea></article>`}
 
+const unrev=(cid,k,L)=>L.done&&!L.coach&&!(D.seen[cid]||{})[k];
 function studentsV(){const ks=D.clients.slice().sort((a,b)=>(ME&&a.id===ME.id)-(ME&&b.id===ME.id));
- return `<div class="slist">${ks.map(k=>{const P=D.prog[k.id]||[],L=D.logs[k.id]||{},done=Object.values(L).filter(x=>x.done);const rev=done.filter(x=>!x.coach).length;const um=(D.msgs[k.id]||[]).filter(m=>m.from==='c'&&!m.read).length;const np=alerts(k.id).length;const last=done.map(x=>x.date).filter(Boolean).sort().pop();
+ return `<div class="slist">${ks.map(k=>{const P=D.prog[k.id]||[],L=D.logs[k.id]||{},done=Object.values(L).filter(x=>x.done);const rev=Object.entries(L).filter(([kk,x])=>unrev(k.id,kk,x)).length;const um=(D.msgs[k.id]||[]).filter(m=>m.from==='c'&&!m.read).length;const np=alerts(k.id).length;const last=done.map(x=>x.date).filter(Boolean).sort().pop();
   const tags=[!P.length?'<span class="tag b">Sin programa</span>':'',rev?`<span class="tag">${rev} sin revisar</span>`:'',um?`<span class="tag b">${um} mensaje${um>1?'s':''}</span>`:'',np?`<span class="tag">${np} prioridad${np>1?'es':''}</span>`:''].join('');
   return `<button class="${k.id===S.cid?'on':''}" data-act="pick" data-v="${esc(k.id)}"><b>${esc(k.name)}${ME&&k.id===ME.id?' (yo)':''}</b>${tags}<br><span class="sub">${last?'Último entreno: '+datef(last):'Todavía no entrenó'}</span></button>`}).join('')}</div>`}
-function coachV(){const c=client();const pend=Object.values(logs()).filter(L=>L.done&&!L.coach).length;
+function coachV(){const c=client();const pend=Object.entries(logs()).filter(([k,L])=>unrev(S.cid,k,L)).length;
  return `<h1>Panel del entrenador</h1><p class="sub">Elegí un alumno para ver y editar su perfil, su programa y sus entrenamientos.</p>
 ${studentsV()}${D.pending.length?`<section class="prio" style="border-color:var(--blue)"><h2>Esperando tu aprobación</h2>${D.pending.map(k=>`<div class="pi row" style="justify-content:space-between"><span><b>${esc(k.name)}</b><br><span class="sub">${esc(k.email)}</span></span><button class="btn" data-act="approve" data-v="${esc(k.id)}">Aprobar</button></div>`).join('')}</section>`:''}<p class="note" style="margin:6px 0">Para sumar un alumno, mandale el enlace de la app: se registra y aparece acá para que lo apruebes. Si no lo ves, tocá <b>Actualizar</b>.</p><button class="btn alt" data-act="reload" style="margin:-4px 0 10px">Actualizar</button>
 <div class="row" style="justify-content:space-between;margin-top:6px"><div><h2 style="margin:0">${esc(c.name)}</h2><span class="sub">${esc(c.goal)}</span></div><button class="btn alt" data-act="asclient">Ver como el alumno</button></div>
@@ -355,7 +356,7 @@ ${exs.map((e,i)=>`<div class="ex"><div class="exh"><span class="disc c${i%4}">${
 function logsV(){const ks=Object.keys(logs()).filter(k=>logs()[k].done||Object.keys(logs()[k].ex).length).sort((a,b)=>ord(b)-ord(a));
  if(!ks.length)return '<p class="sub">Todavía no registró ningún entrenamiento.</p>';
  return `<div class="list">${ks.map(k=>{const L=logs()[k];const[w,d]=k.split('-').map(Number);const r=report(k);
-  return `<button data-act="open" data-k="${k}"><b>Semana ${w+1} · Día ${d+1}</b> <span class="sub">${datef(L.date)}</span>${!L.done?'<span class="tag b">En curso</span>':!L.coach?'<span class="tag">Sin revisar</span>':''}${r.prs?`<span class="tag">${r.prs} récord${r.prs>1?'s':''}</span>`:''}<br><span class="sub">${r.done}/${r.total} series · Sueño ${L.sleep||'–'}/5 · Energía ${L.energy||'–'}/5${L.final?' · “'+esc(L.final.slice(0,60))+'”':''}</span></button>`}).join('')}</div>`}
+  return `<button data-act="open" data-k="${k}"><b>Semana ${w+1} · Día ${d+1}</b> <span class="sub">${datef(L.date)}</span>${!L.done?'<span class="tag b">En curso</span>':S.user==='coach'&&(D.seen[S.cid]||{})[k]&&!L.coach?'<span class="ok" style="margin-left:6px">✓ Visto</span>':!L.coach?'<span class="tag">Sin revisar</span>':''}${r.prs?`<span class="tag">${r.prs} récord${r.prs>1?'s':''}</span>`:''}<br><span class="sub">${r.done}/${r.total} series · Sueño ${L.sleep||'–'}/5 · Energía ${L.energy||'–'}/5${L.final?' · “'+esc(L.final.slice(0,60))+'”':''}</span></button>`}).join('')}</div>`}
 
 function profV(c){return `<div class="panel"><label class="lbl" for="c-name">Nombre</label><input id="c-name" data-f="cf" data-k="name" value="${esc(c.name)}">
 <label class="lbl" for="c-mail">Correo para entrar</label><input id="c-mail" type="email" value="${esc(c.email)}" readonly>
@@ -406,7 +407,7 @@ function report(key){const L=logs()[key];const[w,d]=key.split('-').map(Number);c
  return{L,w,d,rows,total,done,V,PV,prs,IMP}}
 const pct=(a,b)=>b&&isFinite(b)?Math.round((a-b)/b*100):null;
 const dl=p=>p==null?'–':`<span class="${p>=0?'up':'down'}">${p>0?'+':''}${p}%</span>`;
-function openReport(key){const r=report(key),L=r.L,c=client();const pv=pct(r.V,r.PV);
+function openReport(key){if(S.user==='coach'){const sn=D.seen[S.cid]||(D.seen[S.cid]={});if(!sn[key]){sn[key]=1;save()}}const r=report(key),L=r.L,c=client();const pv=pct(r.V,r.PV);
  $('#sheetIn').innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">Reporte · Semana ${r.w+1} · Día ${r.d+1}</h2><button class="mini" data-act="close" aria-label="Cerrar">✕</button></div>
 <p class="sub">${esc(c.name)} · ${datef(L.date)}</p>
 <div class="kpis"><div><b>${r.done}/${r.total}</b><span>Series hechas</span></div><div><b>${Math.round(r.V).toLocaleString('es')} kg</b><span>Volumen total ${pv!=null?'· '+dl(pv)+' vs anterior':''}</span></div><div><b>${r.prs}</b><span>Récords nuevos</span></div><div><b>${r.IMP}</b><span>Series mejoradas</span></div><div><b>${L.sleep||'–'} / ${L.energy||'–'}</b><span>Sueño / Energía</span></div></div>
