@@ -173,7 +173,7 @@ svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px}
 <script src="config.js"></script>
 <script src="supabase.js"></script>
 <script>
-{
+(function(){
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let n=0;const uid=()=>'e'+Date.now().toString(36)+(n++);
@@ -583,8 +583,8 @@ if(SB)S.user='boot';render();
 if(SB){SB.auth.onAuthStateChange((ev,ses)=>{if(ev==='PASSWORD_RECOVERY'){S.user=null;S.auth='newpass';render()}});
  SB.auth.getSession().then(({data})=>{if(data.session&&S.auth!=='newpass')loadAll(data.session.user);else{if(S.user==='boot')S.user=null;render()}}).catch(()=>{S.user=null;render()})}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-}
 document.addEventListener('change',e=>{if(e.target.id!=='imp-file'||!e.target.files[0])return;const r=new FileReader();r.onload=()=>{const t=document.getElementById('imp');if(t)t.value=r.result;toast('Archivo cargado: tocá Importar')};r.readAsText(e.target.files[0])});
+})();
 </script>
 </body>
 </html>
