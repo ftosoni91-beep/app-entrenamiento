@@ -180,7 +180,7 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let n=0;const uid=()=>'e'+Date.now().toString(36)+(n++);
 const E=(name,sets,reps,rir,rest,video='',note='')=>({name,sets,reps,rir,rest,video,note});
-const MEAS=[['weight','Peso','kg'],['umbUp','Ombligo 3 dedos arriba','cm'],['umb','Ombligo','cm'],['umbDown','Ombligo 3 dedos abajo','cm'],['chest','Pecho','cm'],['armR','Brazo derecho','cm'],['armL','Brazo izquierdo','cm'],['thighR','Muslo derecho','cm'],['thighL','Muslo izquierdo','cm']];
+const MEAS=[['weight','Peso','kg'],['umbUp','Ombligo 3 dedos arriba','cm'],['umb','Ombligo','cm'],['umbDown','Ombligo 3 dedos abajo','cm'],['chest','Pecho','cm'],['armR','Brazo derecho','cm'],['armL','Brazo izquierdo','cm'],['thighR','Muslo derecho','cm'],['thighL','Muslo izquierdo','cm'],['calfR','Gemelo derecho','cm'],['calfL','Gemelo izquierdo','cm']];
 const MEAS_OLD=[['waist','Cintura','cm'],['hip','Cadera','cm'],['arm','Brazo','cm'],['thigh','Muslo','cm']];
 const measOf=B=>MEAS.concat(MEAS_OLD.filter(([k])=>B.some(b=>num(b[k])))).filter(([k])=>k==='weight'||B.some(b=>num(b[k])));
 const copyWeek=wk=>wk.map(day=>day.map(e=>({...e,kgs:[...(e.kgs||[])],rps:[...(e.rps||[])],rirs:[...(e.rirs||[])],id:uid()})));
@@ -609,7 +609,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  case'auth':S.auth=v;break;
  case'progok':try{localStorage.setItem('progseen-'+ME.id,S.progChanged)}catch(e){}S.progChanged=null;break;
  case'reload':location.reload();return;
- case'import':{try{const o=JSON.parse($('#imp').value);if(!o||!Array.isArray(o.prog))throw 0;D.prog[S.cid]=o.prog;if(o.logs)D.logs[S.cid]=o.logs;if(o.body)D.body[S.cid]=o.body;if(o.cardio)D.cardio[S.cid]=o.cardio;if(o.notes)D.notes[S.cid]=o.notes;save();toast('Datos importados');S.tab='prog'}catch(e){toast('Ese texto no es válido')}break}
+ case'import':{try{const o=JSON.parse($('#imp').value);if(!o||!(Array.isArray(o.prog)||Array.isArray(o.bodyAdd)))throw 0;if(Array.isArray(o.bodyAdd)){const B=D.body[S.cid]||(D.body[S.cid]=[]);let n=0;for(const r of o.bodyAdd){if(B.some(b=>b.kind===r.kind&&b.date===r.date))continue;B.push({photos:[],...r,id:uid()});n++}if(!o.prog){save();toast(n+' registros agregados');S.tab='body';break}}D.prog[S.cid]=o.prog;if(o.logs)D.logs[S.cid]=o.logs;if(o.body)D.body[S.cid]=o.body;if(o.cardio)D.cardio[S.cid]=o.cardio;if(o.notes)D.notes[S.cid]=o.notes;save();toast('Datos importados');S.tab='prog'}catch(e){toast('Ese texto no es válido')}break}
  default:return}
  render()});
 
