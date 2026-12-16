@@ -112,6 +112,8 @@ main{max-width:760px;margin:0 auto;padding:18px max(16px,4vw)}
 .sheet{position:fixed;inset:0;background:rgba(10,12,15,.55);display:flex;justify-content:center;align-items:flex-end;z-index:20}
 .sheet[hidden]{display:none}
 .sheet .in{background:var(--bg);width:100%;max-width:760px;max-height:92%;overflow:auto;border-radius:20px 20px 0 0;padding:18px max(16px,3vw) 28px}
+.onlyprint{display:none}
+@media print{body>*:not(#sheet){display:none!important}#sheet{position:static!important;background:none!important;display:block!important}#sheet .in{max-height:none!important;overflow:visible!important;border-radius:0!important;max-width:none!important}.noprint{display:none!important}.onlyprint{display:block}body{padding:0!important}}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:8px;margin:12px 0}
 .kpis div{background:var(--card);border-radius:12px;padding:10px}
 .kpis b{display:block;font:700 28px/1.1 "Barlow Condensed",sans-serif}
@@ -400,9 +402,9 @@ const e1rm=s=>{const k=num(s.kg),r=parseInt(s.reps)||0;return k?k*(1+Math.min(r,
 const shortSet=z=>(num(z.kg)?kgf(z.kg)+'×':'')+z.reps+(num(z.kg)?'':' rep');
 const pctc=(a,b)=>a?Math.round((b-a)/a*100):0;
 const pctf=v=>`<b style="color:${v>0?'var(--green)':v<0?'var(--red)':'inherit'}">${v>0?'+':''}${v}%</b>`;
-function tpData(){const P=prog(),E={},WV={};let maxW=-1;
+function tpData(per){per=per||S.tpr;const P=prog(),E={},WV={};let maxW=-1;
  for(const[k,L]of Object.entries(logs())){if(!L.done)continue;const[w,d]=k.split('-').map(Number);if(w>maxW)maxW=w}
- const from=S.tpr==='4'?Math.max(0,maxW-3):0;
+ const from=per==='4'?Math.max(0,maxW-3):per==='1'?Math.max(0,maxW):0;
  for(const[k,L]of Object.entries(logs())){if(!L.done)continue;const[w,d]=k.split('-').map(Number);if(w<from)continue;
   for(const x of Object.values(L.ex||{})){const sets=(x.sets||[]).filter(z=>z.done&&z.reps!=='');if(!sets.length)continue;const N=(x.swap||x.name||'').trim();if(!N)continue;
    const kg=sets.some(z=>num(z.kg));const b=sets.reduce((m,z)=>!m||e1rm(z)>e1rm(m)?z:m,null);
@@ -416,8 +418,8 @@ function trainProgV(){const T=tpData();if(!T.ex.length)return'';const withCh=T.e
  const avgCh=withCh.length?Math.round(withCh.reduce((a,e)=>a+e.ch,0)/withCh.length):null;const up=withCh.filter(e=>e.ch>0).length;
  const vw=T.full.length>=2?T.full:T.weeks;const vch=vw.length>=2?pctc(T.WV[vw[0]],T.WV[vw[vw.length-1]]):null;
  if(!T.ex.some(e=>e.n===S.tex))S.tex=T.ex[0].n;const sel=T.ex.find(e=>e.n===S.tex);
- S.series=S.tmode==='vol'?{pts:vw.map(w=>({l:'Sem '+(w+1),v:Math.round(T.WV[w])})),u:'kg'}:{pts:sel.pts.map(p=>({l:p.l,v:Math.round(p.v*10)/10})),u:sel.kg?'kg':'reps'};
- return `<h2 style="margin-top:18px">Progreso en el entrenamiento</h2>
+ S.series=S.tmode==='vol'?{pts:vw.map(w=>({l:'Sem '+(w+1),v:Math.round(T.WV[w])})),u:'kg',zero:true}:{pts:sel.pts.map(p=>({l:p.l,v:Math.round(p.v*10)/10})),u:sel.kg?'kg':'reps'};
+ return `<h2 style="margin-top:18px">Progreso en el entrenamiento</h2>${S.user==='coach'?'<button class="btn" data-act="informe" style="margin:4px 0 10px">📄 Informe del período (descargable)</button>':''}
 <div class="chips"><button class="chip ${S.tpr==='4'?'on':''}" data-act="tpr" data-v="4">Últimas 4 semanas</button><button class="chip ${S.tpr==='all'?'on':''}" data-act="tpr" data-v="all">Todo el programa</button></div>
 <p class="sub">Semanas ${T.from+1} a ${T.maxW+1}.</p>
 <div class="scroll"><table><tbody>
@@ -430,9 +432,49 @@ ${S.tmode==='ex'?`<label for="t-ex" class="sub">Ejercicio</label><select id="t-e
 <div class="fig" style="min-height:220px"><svg id="chart2" role="img" aria-label="Progreso"></svg></div>
 <p class="sub" style="font-size:13px">${S.tmode==='vol'?'Volumen = kilos × repeticiones de todas las series hechas en la semana.'+(vw!==T.weeks&&vw.length<T.weeks.length?' Solo se muestran las semanas completas.':''):sel.kg?'Fuerza estimada: el peso que se podría levantar 1 vez, calculado con la mejor serie de cada día (peso y repes). Sirve para comparar aunque cambien las repes.':'Mejor cantidad de repeticiones de cada día.'}</p>
 <div class="scroll"><table><thead><tr><th>Ejercicio</th><th class="n">Inicio<br><span style="font-weight:400;font-size:12px">kg×rep</span></th><th class="n">Ahora</th><th class="n">Cambio</th></tr></thead><tbody>${T.ex.map(e=>{const f=e.pts[0],l=e.pts[e.pts.length-1];return `<tr data-act="tex" data-v="${esc(e.n)}" style="cursor:pointer"><td>${esc(e.n)}</td><td class="n">${esc(shortSet(f.b))}</td><td class="n">${e.pts.length>1?esc(shortSet(l.b)):'–'}</td><td class="n">${e.ch!==null?pctf(e.ch):'–'}</td></tr>`}).join('')}</tbody></table></div>`}
-function drawSeries(){const s=document.getElementById('chart2');if(!s||!S.series)return;const B=S.series.pts,u=S.series.u;
+function infData(per){const T=tpData(per),P=prog(),LG=logs();const keys=Object.keys(LG).filter(k=>LG[k].done&&+k.split('-')[0]>=T.from).sort((a,b)=>ord(a)-ord(b));
+ let plan=0;for(let w=T.from;w<=T.maxW;w++)plan+=(P[w]||[]).length;
+ const Ls=keys.map(k=>LG[k]);const avg=f=>{const v=Ls.map(f).filter(Boolean);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0};
+ const d0=(Ls.find(L=>L.date)||{}).date||'',d1=([...Ls].reverse().find(L=>L.date)||{}).date||'';
+ const B=(D.body[S.cid]||[]),hab=B.filter(b=>b.kind==='hab'&&(!d0||b.date>=monday(d0))).sort((a,b)=>a.date<b.date?-1:1);
+ const meas=B.filter(b=>b.kind!=='hab').sort((a,b)=>a.date<b.date?-1:1);const mIn=meas.filter(b=>!d0||b.date>=d0);const mPrev=meas.filter(b=>d0&&b.date<d0).pop();const mFirst=mPrev||mIn[0],mLast=mIn[mIn.length-1];
+ const withCh=T.ex.filter(e=>e.ch!==null&&e.kg);const fz=withCh.length?Math.round(withCh.reduce((a,e)=>a+e.ch,0)/withCh.length):null;
+ const vw=T.full.length>=2?T.full:T.weeks;const vch=vw.length>=2?pctc(T.WV[vw[0]],T.WV[vw[vw.length-1]]):null;
+ const notes=[];for(const k of keys){const L=LG[k],[w,d]=k.split('-').map(Number);const tag=`S${w+1}·D${d+1}${L.date?' ('+datef(L.date)+')':''}`;if(L.pre)notes.push([tag,'Pre-entreno',L.pre]);for(const x of Object.values(L.ex||{}))if(x.note)notes.push([tag,x.swap||x.name,x.note]);if(L.final)notes.push([tag,'Comentario final',L.final]);if(L.coach)notes.push([tag,'Tu devolución',L.coach])}
+ return{T,keys,plan,done:keys.length,d0,d1,sleep:avg(L=>L.sleep),energy:avg(L=>L.energy),hab,mFirst,mLast,fz,up:withCh.filter(e=>e.ch>0).length,nKg:withCh.length,vw,vch,notes}}
+const PERL={'1':'Última semana','4':'Últimas 4 semanas','all':'Todo el plan'};
+function openInforme(){const per=S.ipr||'4';const R=infData(per),T=R.T,c=client();if(!R.done){toast('Todavía no hay entrenamientos terminados');return}
+ S.infSeries={pts:R.vw.map(w=>({l:'Sem '+(w+1),v:Math.round(T.WV[w])})),u:'kg',zero:true};
+ const mrow=([k,n,u])=>{const a=R.mFirst&&num(R.mFirst[k]),b=R.mLast&&num(R.mLast[k]);return a&&b&&R.mFirst!==R.mLast?`<tr><td>${n}</td><td class="n">${kgf(a)} ${u}</td><td class="n">${kgf(b)} ${u}</td><td class="n"><b>${b-a>0?'+':''}${kgf(+(b-a).toFixed(1))} ${u}</b></td></tr>`:''};
+ const mrows=MEAS.concat(MEAS_OLD).map(mrow).join('');
+ $('#sheetIn').innerHTML=`<div class="row noprint" style="justify-content:space-between"><h2 style="margin:0">Informe de progreso</h2><button class="mini" data-act="close" aria-label="Cerrar">✕</button></div>
+<h2 class="onlyprint">Informe de progreso</h2><p class="sub">${esc(c.name)} · ${PERL[per]}: semanas ${T.from+1} a ${T.maxW+1}${R.d0?` · del ${datef(R.d0)} al ${datef(R.d1)}`:''}</p>
+<div class="chips noprint">${['1','4','all'].map(k=>`<button class="chip ${per===k?'on':''}" data-act="ipr" data-v="${k}">${PERL[k]}</button>`).join('')}</div>
+<div class="kpis"><div><b>${R.done}/${R.plan}</b><span>Entrenos hechos</span></div><div><b>${R.fz!==null?(R.fz>0?'+':'')+R.fz+'%':'–'}</b><span>Fuerza (promedio)</span></div><div><b>${R.up}/${R.nKg}</b><span>Ejercicios que mejoraron</span></div><div><b>${R.vch!==null?(R.vch>0?'+':'')+R.vch+'%':'–'}</b><span>Volumen semanal${R.vw.length>=2?` (sem ${R.vw[0]+1}→${R.vw[R.vw.length-1]+1})`:''}</span></div><div><b>${R.sleep?kgf(R.sleep.toFixed(1)):'–'} / ${R.energy?kgf(R.energy.toFixed(1)):'–'}</b><span>Sueño / energía (1-5)</span></div>${R.hab.length?`<div><b>${kgf((R.hab.reduce((a,b)=>a+num(b.sleep),0)/R.hab.length).toFixed(1))} h · ${stepf(R.hab.reduce((a,b)=>a+num(b.steps),0)/R.hab.length)}</b><span>Sueño y pasos por día</span></div>`:''}</div>
+${R.vw.length>=2?`<h3>Volumen por semana</h3><div class="fig" style="min-height:200px"><svg id="chart3" role="img" aria-label="Volumen por semana"></svg></div>`:''}
+<h3>Ejercicios</h3><div class="scroll"><table><thead><tr><th>Ejercicio</th><th class="n">Inicio</th><th class="n">Ahora</th><th class="n">Cambio</th></tr></thead><tbody>${T.ex.map(e=>{const f=e.pts[0],l=e.pts[e.pts.length-1];return `<tr><td>${esc(e.n)}<br><span class="sub" style="font-size:12px">${e.pts.length} sesión${e.pts.length>1?'es':''}</span></td><td class="n">${esc(shortSet(f.b))}</td><td class="n">${e.pts.length>1?esc(shortSet(l.b)):'–'}</td><td class="n">${e.ch!==null?pctf(e.ch):'–'}</td></tr>`}).join('')}</tbody></table></div>
+${mrows?`<h3>Medidas</h3><div class="scroll"><table><thead><tr><th>Medida</th><th class="n">${datef(R.mFirst.date)}</th><th class="n">${datef(R.mLast.date)}</th><th class="n">Cambio</th></tr></thead><tbody>${mrows}</tbody></table></div>`:''}
+${R.notes.length?`<h3>Comentarios y molestias</h3><div class="list">${R.notes.map(([t,w,x])=>`<div class="hist"><b>${esc(t)}</b> · ${esc(w)}<br>${esc(x)}</div>`).join('')}</div>`:''}
+<p class="sub" style="font-size:13px">Fuerza: peso estimado para 1 repetición con la mejor serie de cada día (combina peso y repes). Volumen: kilos × repeticiones de la semana.</p>
+<div class="row noprint" style="margin-top:14px;flex-wrap:wrap"><button class="btn" data-act="infdl">Descargar (para guardar o pasar a la IA)</button><button class="btn alt" data-act="infprint">Imprimir / PDF</button><button class="btn alt" data-act="infcopy">Copiar</button></div>`;
+ $('#sheet').hidden=false;requestAnimationFrame(()=>drawSeries('chart3',S.infSeries))}
+function infText(){const per=S.ipr||'4',R=infData(per),T=R.T,c=client(),P=prog(),LG=logs();const o=[];
+ o.push(`# Informe de progreso — ${c.name}`,`Período: ${PERL[per]} (semanas ${T.from+1} a ${T.maxW+1}${R.d0?`, del ${R.d0} al ${R.d1}`:''})`,c.goal?`Objetivo: ${c.goal}`:'','',
+ '## Resumen',`- Entrenos hechos: ${R.done} de ${R.plan}`,`- Fuerza (promedio ejercicios con peso): ${R.fz!==null?(R.fz>0?'+':'')+R.fz+'%':'sin datos'}`,`- Ejercicios que mejoraron: ${R.up} de ${R.nKg}`,
+ `- Volumen semanal: ${R.vch!==null?(R.vch>0?'+':'')+R.vch+'%':'sin datos'}${R.vw.length?' — '+R.vw.map(w=>'S'+(w+1)+': '+Math.round(T.WV[w])+' kg').join(', '):''}`,
+ `- Sueño / energía medios (1-5): ${R.sleep?R.sleep.toFixed(1):'-'} / ${R.energy?R.energy.toFixed(1):'-'}`);
+ if(R.hab.length)o.push(`- Sueño y pasos (promedio diario por semana): `+R.hab.map(h=>`${h.date}: ${h.sleep||'-'} h, ${h.steps||'-'} pasos`).join('; '));
+ if(R.mFirst&&R.mLast&&R.mFirst!==R.mLast)o.push('','## Medidas',...MEAS.concat(MEAS_OLD).filter(([k])=>num(R.mFirst[k])&&num(R.mLast[k])).map(([k,n,u])=>`- ${n}: ${kgf(R.mFirst[k])} → ${kgf(R.mLast[k])} ${u} (${R.mFirst.date} → ${R.mLast.date})`));
+ o.push('','## Ejercicios (mejor serie de cada sesión: kg×repes@RIR)');
+ for(const e of T.ex)o.push(`- ${e.n}${e.ch!==null?` (${e.ch>0?'+':''}${e.ch}%)`:''}: `+e.pts.map(p=>`${p.l} ${setStr(p.b).replace(' kg × ','×').replace('× ','')}`).join(' | '));
+ o.push('','## Detalle por sesión');
+ for(const k of R.keys){const L=LG[k],[w,d]=k.split('-').map(Number);const pd=(P[w]||[])[d]||[];o.push(`### Semana ${w+1} · Día ${d+1}${L.date?' · '+L.date:''}${L.sleep||L.energy?` · sueño ${L.sleep||'-'}/5, energía ${L.energy||'-'}/5`:''}`);if(L.pre)o.push('Pre: '+L.pre);
+  for(const pe of pd){const x=L.ex[pe.id];const sets=x?x.sets.filter(z=>z.done&&z.reps!==''):[];o.push(`- ${x&&x.swap||pe.name} [${pe.sets}×${pe.reps}${pe.rir?' @'+pe.rir:''}]: ${sets.length?sets.map(z=>setStr(z).replace(' kg × ','×').replace('× ','')+(z.c?` (${z.c})`:'')).join(', '):'no realizado'}${x&&x.note?' — Nota: '+x.note:''}`)}
+  if(L.cardio&&cdStr(L.cardio))o.push('Cardio: '+cdStr(L.cardio));if(L.final)o.push('Comentario final: '+L.final);if(L.coach)o.push('Devolución del entrenador: '+L.coach);o.push('')}
+ return o.filter((x,i)=>x!==''||o[i-1]!=='').join('\n')}
+function drawSeries(id,ser){id=id||'chart2';ser=ser||S.series;const s=document.getElementById(id);if(!s||!ser)return;const B=ser.pts,u=ser.u;
  const W=s.clientWidth,H=s.clientHeight;if(!W||!B.length){s.innerHTML='';return}
- const vs=B.map(b=>b.v);let lo=Math.min(...vs),hi=Math.max(...vs);if(hi-lo<1){lo-=.5;hi+=.5}const pad=(hi-lo)*.2;lo-=pad;hi+=pad;
+ const vs=B.map(b=>b.v);let lo=ser.zero?0:Math.min(...vs),hi=Math.max(...vs);if(ser.zero)hi*=1.1;if(hi-lo<1){lo-=.5;hi+=.5}const pad=ser.zero?0:(hi-lo)*.2;lo-=pad;hi+=pad;
  const L=16,R=100,T=24,Bt=30;const x=i=>B.length===1?W/2:L+i*(W-L-R)/(B.length-1);const y=v=>T+(hi-v)/(hi-lo)*(H-T-Bt);
  const pts=vs.map((v,i)=>x(i)+','+y(v)).join(' ');const every=Math.max(1,Math.ceil(B.length/(W/60)));
  const fmt=v=>u==='kg'&&v>=1000?stepf(v):kgf(v);
@@ -515,6 +557,11 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  case'ctab':S.ctab=v;break;
  case'habk':S.hab=v;break;
  case'tpr':S.tpr=v;break;
+ case'informe':S.ipr=S.tpr==='all'?'all':'4';openInforme();return;
+ case'ipr':S.ipr=v;openInforme();return;
+ case'infprint':window.print();return;
+ case'infcopy':{const t=infText();navigator.clipboard?.writeText(t).then(()=>toast('Informe copiado'),()=>toast('No se pudo copiar en este navegador'));return}
+ case'infdl':{const t=infText(),bl=new Blob([t],{type:'text/plain;charset=utf-8'}),u=URL.createObjectURL(bl),el=document.createElement('a');el.href=u;el.download='informe-'+client().name.replace(/[^\w]+/g,'-').toLowerCase()+'-'+new Date().toISOString().slice(0,10)+'.txt';document.body.appendChild(el);el.click();setTimeout(()=>{URL.revokeObjectURL(u);el.remove()},1000);toast('Informe descargado');return}
  case'prioToggle':{const sn=D.seen[S.cid]||(D.seen[S.cid]={});if(sn[v]){delete sn[v];toast('Marcada como pendiente')}else{sn[v]=new Date().toISOString().slice(0,10);toast('Marcada como tratada ✓')}save();break}
  case'tmode':S.tmode=v;break;
  case'tex':S.tex=v;S.tmode='ex';break;
