@@ -193,12 +193,58 @@ function colsOf(cid){const lg={},fb={};for(const[k,L]of Object.entries(D.logs[ci
 let saveT,saving=false,again=false,dirty=false;const save=()=>{dirty=true;try{localStorage.setItem(LKEY(),JSON.stringify({D,dirty:true}))}catch(e){}clearTimeout(saveT);saveT=setTimeout(flush,800);syncMsg('· guardando…')};
 async function flush(){if(!SB||!ME)return;if(saving){again=true;return}saving=true;let ok=true;
  try{for(const c of D.clients){const cols=colsOf(c.id),upd={};for(const k of Object.keys(cols)){const j=JSON.stringify(cols[k]);if(last[c.id+k]!==j)upd[k]=[cols[k],j]}
-   if(Object.keys(upd).length){const body={updated_at:new Date().toISOString()};for(const k in upd)body[k]=upd[k][0];const{error}=await SB.from('client_data').update(body).eq('client_id',c.id);if(error)throw error;for(const k in upd)last[c.id+k]=upd[k][1]}
+   if(Object.keys(upd).length){const body={updated_at:new Date().toISOString()};for(const k in upd)body[k]=upd[k][0];
+    const mk=Object.keys(upd).filter(k=>MERGE.includes(k));let srv=null;
+    if(mk.length){const r=await SB.from('client_data').select(mk.join(',')).eq('client_id',c.id).single();if(r.error)throw r.error;srv=r.data;
+     for(const k of mk){const base=JSON.parse(last[c.id+k]||'null');body[k]=mergeCol(k,base,upd[k][0],srv[k]);upd[k][1]=JSON.stringify(body[k])}}
+    const{data:okRows,error}=await SB.from('client_data').update(body).eq('client_id',c.id).select('client_id');if(error)throw error;if(!okRows||!okRows.length)throw new Error('no se guardó (sin permiso o sin fila)');
+    let news=false;for(const k of mk)if(takeNews(c.id,k,JSON.parse(last[c.id+k]||'null'),upd[k][0],body[k]))news=true;
+    for(const k in upd)last[c.id+k]=upd[k][1];if(news)softRender()}
    const pj=JSON.stringify([c.name,c.goal]);if(last[c.id+'p']!==pj&&(ME.role==='coach'||c.id===ME.id)){const{error}=await SB.from('profiles').update({name:c.name,goal:c.goal}).eq('id',c.id);if(error)throw error;last[c.id+'p']=pj}
    if(ME.role==='coach'){const nj=JSON.stringify([D.notes[c.id]||[],c.notes||'']);if(last[c.id+'n']!==nj){const{error}=await SB.from('coach_notes').upsert({client_id:c.id,notes:D.notes[c.id]||[],private_text:c.notes||''});if(error)throw error;last[c.id+'n']=nj}}}
- }catch(e){ok=false;console.warn(e);syncMsg('· sin conexión, reintentando…');setTimeout(flush,8000)}
+ }catch(e){ok=false;console.warn(e);syncMsg('· no se guardó todavía, reintentando…');setTimeout(flush,8000)}
  saving=false;if(again){again=false;return flush()}
  if(ok){dirty=false;try{localStorage.setItem(LKEY(),JSON.stringify({D,dirty:false}))}catch(e){}syncMsg('· guardado ✓')}}
+// Guardado sin pisar lo de otro dispositivo: en registros, medidas y otros entrenos se mandan solo los cambios
+// hechos en este dispositivo, sobre lo que ya está guardado. Así el entrenador con la app abierta hace días
+// no borra los entrenamientos que el alumno cargó mientras tanto (y al revés).
+const MERGE=['logs','body','cardio'];
+const sj=x=>JSON.stringify(x);
+const hasIds=a=>Array.isArray(a)&&a.every(z=>z&&z.id!=null);
+function mergeCol(k,base,mine,srv){
+ if(k==='logs'){const b=base||{},m=mine||{},out={...(srv||{})};for(const x of new Set([...Object.keys(b),...Object.keys(m)]))if(sj(b[x])!==sj(m[x])){if(m[x]===undefined)delete out[x];else out[x]=m[x]}
+  for(const x in m)if(m[x]&&m[x].done&&!(x in out))out[x]=m[x]; // un entrenamiento terminado nunca se pierde por un borrado de otro dispositivo
+  return out}
+ if(!hasIds(mine)||!hasIds(base||[])||!hasIds(srv||[]))return mine;
+ const B=new Map((base||[]).map(z=>[z.id,z])),M=new Map(mine.map(z=>[z.id,z]));
+ const out=(srv||[]).filter(z=>!(B.has(z.id)&&!M.has(z.id))).map(z=>{const mz=M.get(z.id),bz=B.get(z.id);return mz&&sj(mz)!==sj(bz)?mz:z});
+ const have=new Set(out.map(z=>z.id));for(const z of mine)if(!have.has(z.id)&&!B.has(z.id))out.push(z);return out}
+// Trae a la pantalla lo que llegó de otro dispositivo, sin tocar lo que se editó acá mientras se guardaba
+function takeNews(cid,k,base,mine,merged){let n=false;
+ if(k==='logs'){const cur=D.logs[cid]||(D.logs[cid]={}),m=mine||{};
+  for(const x of Object.keys(merged))if(sj(merged[x])!==sj(m[x])){const c=cur[x];let same=!c;if(c){const{coach,...r}=c;same=sj(r)===sj(m[x])}if(same){cur[x]=c&&c.coach?{...merged[x],coach:c.coach}:merged[x];n=true}}
+  for(const x of Object.keys(m))if(!(x in merged)&&cur[x]){const{coach,...r}=cur[x];if(sj(r)===sj(m[x])){delete cur[x];n=true}}return n}
+ const cur=D[k][cid];if(!hasIds(cur)||!hasIds(merged))return false;const M=new Map((mine||[]).map(z=>[z.id,z])),G=new Map(merged.map(z=>[z.id,z]));
+ for(let i=cur.length-1;i>=0;i--){const z=cur[i],g=G.get(z.id),mz=M.get(z.id);if(mz&&sj(mz)===sj(z)){if(!g){cur.splice(i,1);n=true}else if(sj(g)!==sj(z)){cur[i]=g;n=true}}}
+ const have=new Set(cur.map(z=>z.id));for(const z of merged)if(!have.has(z.id)&&!M.has(z.id)){cur.push(z);n=true}return n}
+const typing=()=>{const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)};
+function softRender(){if(!typing())render()}
+// Volver a traer los datos al volver a la app (y cada minuto si está abierta), para ver lo último que cargaron
+let lastPull=Date.now(),pulling=false;
+async function refresh(force){if(!SB||!ME||pulling||saving||dirty||typing()||!D.clients.length)return;if(!force&&Date.now()-lastPull<30000)return;pulling=true;
+ try{const ids=D.clients.map(c=>c.id);const cd=await SB.from('client_data').select('*').in('client_id',ids);if(cd.error)throw cd.error;
+  const ms=await SB.from('messages').select('*').in('client_id',ids).order('created_at');
+  if(dirty||saving||typing())return;let ch=false;
+  for(const r of cd.data||[]){const id=r.client_id,fb=r.feedback||{};const cols={prog:r.prog||[],logs:r.logs||{},body:r.body||[],cardio:r.cardio||[],feedback:fb};
+   if(Object.keys(cols).every(k=>last[id+k]===sj(cols[k])))continue;ch=true;
+   D.prog[id]=cols.prog;D.logs[id]=cols.logs;D.body[id]=cols.body;D.cardio[id]=cols.cardio;D.seen[id]=fb._seen||{};for(const k in cols)last[id+k]=sj(cols[k]);
+   for(const k in fb)if(k!=='_seen'&&D.logs[id][k])D.logs[id][k].coach=fb[k]}
+  if(!ms.error&&ms.data){const nm={};for(const r of ms.data)(nm[r.client_id]||(nm[r.client_id]=[])).push(toMsg(r));if(sj(nm)!==sj(D.msgs)){D.msgs=nm;ch=true}}
+  lastPull=Date.now();if(ch){let fx=0;for(const c of D.clients)fx+=fixUnchecked(c.id);if(fx)save();try{localStorage.setItem(LKEY(),JSON.stringify({D,dirty:false}))}catch(e){}render()}
+ }catch(e){console.warn(e)}finally{pulling=false}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh(true)});
+window.addEventListener('focus',()=>refresh());
+setInterval(()=>{if(document.visibilityState==='visible')refresh()},60000);
 const hhmm=iso=>{const t=new Date(iso);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')+'T'+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')};
 const toMsg=r=>({id:r.id,from:r.sender,ex:r.ex||'',text:r.text,at:hhmm(r.created_at),read:r.read});
 const hashStr=t=>{let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return String(h)};
@@ -217,7 +263,13 @@ async function loadAll(user){syncMsg('· cargando…');
   for(const k in fb)if(k!=='_seen'&&D.logs[id][k])D.logs[id][k].coach=fb[k]}
  for(const r of cn.data||[]){D.notes[r.client_id]=r.notes||[];const c=D.clients.find(z=>z.id===r.client_id);if(c)c.notes=r.private_text||'';last[r.client_id+'n']=JSON.stringify([r.notes||[],r.private_text||''])}
  for(const r of ms.data||[])(D.msgs[r.client_id]||(D.msgs[r.client_id]=[])).push(toMsg(r));
- try{const loc=JSON.parse(localStorage.getItem(LKEY()));if(loc&&loc.dirty&&loc.D){for(const c of D.clients){for(const k of['prog','logs','body','cardio','notes']){if(loc.D[k]&&loc.D[k][c.id]!==undefined)D[k][c.id]=loc.D[k][c.id]}}toast('Recuperé cambios que no se habían guardado');setTimeout(flush,500)}}catch(e){}
+ try{const loc=JSON.parse(localStorage.getItem(LKEY()));if(loc&&loc.dirty&&loc.D){const ld=loc.D;for(const c of D.clients){
+   // Lo que el alumno carga se recupera solo en su propio teléfono; en el del entrenador, solo lo que es del entrenador
+   // (programa, notas y comentarios), así una copia vieja guardada en su teléfono no borra entrenamientos nuevos.
+   const own=me.role==='coach'?['prog','notes']:(c.id===me.id?['logs','body','cardio']:[]);
+   for(const k of own){if(ld[k]&&ld[k][c.id]!==undefined)D[k][c.id]=ld[k][c.id]}
+   if(me.role==='coach'){for(const[x,L]of Object.entries((ld.logs||{})[c.id]||{}))if(L&&L.coach&&D.logs[c.id]&&D.logs[c.id][x])D.logs[c.id][x].coach=L.coach;if(ld.seen&&ld.seen[c.id])D.seen[c.id]=ld.seen[c.id]}}toast('Recuperé cambios que no se habían guardado');setTimeout(flush,500)}}catch(e){}
+ {let fx=0;for(const c of D.clients)fx+=fixUnchecked(c.id);if(fx)setTimeout(save,300)}
  if(me.role!=='coach'){try{const h=hashStr(JSON.stringify(D.prog[me.id]||[])),k='progseen-'+me.id,o=localStorage.getItem(k);if(o&&o!==h)S.progChanged=h;else localStorage.setItem(k,h)}catch(e){}}
  S.user=me.role==='coach'?'coach':'client';S.view=null;
  if(me.role==='coach'){const other=D.clients.find(z=>z.id!==me.id);S.cid=(other||D.clients[0]).id}else{S.cid=me.id;const f=landing();if(f){S.w=f[0];S.d=f[1]}}
@@ -244,6 +296,9 @@ const hasData=L=>!!L&&(Object.values(L.ex||{}).some(x=>x.sets.some(z=>z.done||z.
 function landing(){const P=prog()||[];const ip=Object.entries(logs()).filter(([k,L])=>!L.done&&hasData(L)).sort((a,b)=>ord(b[0])-ord(a[0]))[0];if(ip)return ip[0].split('-').map(Number);for(let w=0;w<P.length;w++)for(let d=0;d<P[w].length;d++){const L=logs()[w+'-'+d];if(!L||!L.done)return[w,d]}return null}
 function getLog(key,create){let L=logs()[key];if(!L&&create){const[w,d]=key.split('-').map(Number);L=logs()[key]={date:new Date().toISOString().slice(0,10),sleep:0,energy:0,pre:'',final:'',coach:'',done:false,ex:{}}}return L}
 function exLog(L,e){let x=L.ex[e.id];if(!x)x=L.ex[e.id]={name:e.name,note:'',sets:[]};while(x.sets.length<nSets(e,x))x.sets.push({kg:'',reps:'',done:false});x.name=x.swap||e.name;return x}
+// Series con repeticiones cargadas pero sin tocar ✓: al terminar el entrenamiento se cuentan como hechas
+function markTyped(L){let n=0;for(const x of Object.values((L&&L.ex)||{}))for(const st of x.sets||[])if(!st.done&&st.reps!=null&&String(st.reps).trim()!==''){st.done=true;n++}return n}
+function fixUnchecked(cid){let n=0;for(const L of Object.values(D.logs[cid]||{}))if(L&&L.done)n+=markTyped(L);return n}
 const nSets=(e,x)=>Math.max(1,+e.sets+((x&&x.extra)||0));
 const useRir=e=>e.askRir!=null?!!e.askRir:(e.rir!==''&&e.rir!=null)||(e.rirs||[]).some(Boolean);
 function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2200)}
@@ -575,7 +630,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
   const ik=row.querySelector('input[data-f=kg]')||{value:'',placeholder:'kg'},ir=row.querySelector('input[data-f=reps]');const iq=row.querySelector('input[data-f=rir]');const N=x.swap||e.name;st.done=!st.done;row.classList.remove('pr');
   if(st.done){if(!ik.value&&ik.placeholder!=='kg'){ik.value=ik.placeholder}if(!ir.value&&ir.placeholder!=='reps'){ir.value=ir.placeholder}st.kg=ik.value.trim();st.reps=ir.value.trim();st.rir=iq?iq.value.trim():'';startTimer(+e.rest,N);const old=bestEver(N,S.w+'-'+S.d,true);const mine=bestOf(x.sets.filter((z,j)=>z.done&&z.reps!==''&&j!==+row.dataset.s));if(st.reps&&old&&better(st,old)&&better(st,mine)){row.classList.add('pr');toast('¡Nuevo récord en '+N+'! '+setStr(st))}}
   row.classList.toggle('done',st.done);{const pv=prevOf(N,S.w+'-'+S.d);const pp=pv&&pv.sets[+row.dataset.s];const im=st.done&&improved(st,pp);row.classList.toggle('imp',im);const bd=row.querySelector('.impb');if(bd)bd.textContent=im?'Mejora vs. la vez anterior: '+impTxt(st,pp):'';if(im&&!row.classList.contains('pr'))toast('Mejora en la serie '+(+row.dataset.s+1)+': '+impTxt(st,pp))}save();return}
- case'finish':{const k=S.w+'-'+S.d;const L=getLog(k,true);if(!L.done){L.done=true;save()}render();openReport(k);return}
+ case'finish':{const k=S.w+'-'+S.d;const L=getLog(k,true);const mt=markTyped(L);if(!L.done||mt){L.done=true;save()}render();openReport(k);return}
  case'open':openReport(b.dataset.k);return;
  case'copyrep':{const t=repText(b.dataset.k);navigator.clipboard?.writeText(t).then(()=>toast('Reporte copiado'),()=>toast('No se pudo copiar en este navegador'));return}
  case'exweeks':case'exalldays':{const src=P[S.pw][S.pd][+b.dataset.i];const all=a==='exalldays';let n=0;
