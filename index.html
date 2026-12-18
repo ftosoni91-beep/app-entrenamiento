@@ -240,7 +240,7 @@ async function refresh(force){if(!SB||!ME||pulling||saving||dirty||typing()||!D.
    D.prog[id]=cols.prog;D.logs[id]=cols.logs;D.body[id]=cols.body;D.cardio[id]=cols.cardio;D.seen[id]=fb._seen||{};for(const k in cols)last[id+k]=sj(cols[k]);
    for(const k in fb)if(k!=='_seen'&&D.logs[id][k])D.logs[id][k].coach=fb[k]}
   if(!ms.error&&ms.data){const nm={};for(const r of ms.data)(nm[r.client_id]||(nm[r.client_id]=[])).push(toMsg(r));if(sj(nm)!==sj(D.msgs)){D.msgs=nm;ch=true}}
-  lastPull=Date.now();if(ch){try{localStorage.setItem(LKEY(),JSON.stringify({D,dirty:false}))}catch(e){}render()}
+  lastPull=Date.now();if(ch){let fx=0;for(const c of D.clients)fx+=fixUnchecked(c.id);if(fx)save();try{localStorage.setItem(LKEY(),JSON.stringify({D,dirty:false}))}catch(e){}render()}
  }catch(e){console.warn(e)}finally{pulling=false}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh(true)});
 window.addEventListener('focus',()=>refresh());
@@ -269,6 +269,7 @@ async function loadAll(user){syncMsg('· cargando…');
    const own=me.role==='coach'?['prog','notes']:(c.id===me.id?['logs','body','cardio']:[]);
    for(const k of own){if(ld[k]&&ld[k][c.id]!==undefined)D[k][c.id]=ld[k][c.id]}
    if(me.role==='coach'){for(const[x,L]of Object.entries((ld.logs||{})[c.id]||{}))if(L&&L.coach&&D.logs[c.id]&&D.logs[c.id][x])D.logs[c.id][x].coach=L.coach;if(ld.seen&&ld.seen[c.id])D.seen[c.id]=ld.seen[c.id]}}toast('Recuperé cambios que no se habían guardado');setTimeout(flush,500)}}catch(e){}
+ {let fx=0;for(const c of D.clients)fx+=fixUnchecked(c.id);if(fx)setTimeout(save,300)}
  if(me.role!=='coach'){try{const h=hashStr(JSON.stringify(D.prog[me.id]||[])),k='progseen-'+me.id,o=localStorage.getItem(k);if(o&&o!==h)S.progChanged=h;else localStorage.setItem(k,h)}catch(e){}}
  S.user=me.role==='coach'?'coach':'client';S.view=null;
  if(me.role==='coach'){const other=D.clients.find(z=>z.id!==me.id);S.cid=(other||D.clients[0]).id}else{S.cid=me.id;const f=landing();if(f){S.w=f[0];S.d=f[1]}}
@@ -295,6 +296,9 @@ const hasData=L=>!!L&&(Object.values(L.ex||{}).some(x=>x.sets.some(z=>z.done||z.
 function landing(){const P=prog()||[];const ip=Object.entries(logs()).filter(([k,L])=>!L.done&&hasData(L)).sort((a,b)=>ord(b[0])-ord(a[0]))[0];if(ip)return ip[0].split('-').map(Number);for(let w=0;w<P.length;w++)for(let d=0;d<P[w].length;d++){const L=logs()[w+'-'+d];if(!L||!L.done)return[w,d]}return null}
 function getLog(key,create){let L=logs()[key];if(!L&&create){const[w,d]=key.split('-').map(Number);L=logs()[key]={date:new Date().toISOString().slice(0,10),sleep:0,energy:0,pre:'',final:'',coach:'',done:false,ex:{}}}return L}
 function exLog(L,e){let x=L.ex[e.id];if(!x)x=L.ex[e.id]={name:e.name,note:'',sets:[]};while(x.sets.length<nSets(e,x))x.sets.push({kg:'',reps:'',done:false});x.name=x.swap||e.name;return x}
+// Series con repeticiones cargadas pero sin tocar ✓: al terminar el entrenamiento se cuentan como hechas
+function markTyped(L){let n=0;for(const x of Object.values((L&&L.ex)||{}))for(const st of x.sets||[])if(!st.done&&st.reps!=null&&String(st.reps).trim()!==''){st.done=true;n++}return n}
+function fixUnchecked(cid){let n=0;for(const L of Object.values(D.logs[cid]||{}))if(L&&L.done)n+=markTyped(L);return n}
 const nSets=(e,x)=>Math.max(1,+e.sets+((x&&x.extra)||0));
 const useRir=e=>e.askRir!=null?!!e.askRir:(e.rir!==''&&e.rir!=null)||(e.rirs||[]).some(Boolean);
 function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2200)}
@@ -626,7 +630,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
   const ik=row.querySelector('input[data-f=kg]')||{value:'',placeholder:'kg'},ir=row.querySelector('input[data-f=reps]');const iq=row.querySelector('input[data-f=rir]');const N=x.swap||e.name;st.done=!st.done;row.classList.remove('pr');
   if(st.done){if(!ik.value&&ik.placeholder!=='kg'){ik.value=ik.placeholder}if(!ir.value&&ir.placeholder!=='reps'){ir.value=ir.placeholder}st.kg=ik.value.trim();st.reps=ir.value.trim();st.rir=iq?iq.value.trim():'';startTimer(+e.rest,N);const old=bestEver(N,S.w+'-'+S.d,true);const mine=bestOf(x.sets.filter((z,j)=>z.done&&z.reps!==''&&j!==+row.dataset.s));if(st.reps&&old&&better(st,old)&&better(st,mine)){row.classList.add('pr');toast('¡Nuevo récord en '+N+'! '+setStr(st))}}
   row.classList.toggle('done',st.done);{const pv=prevOf(N,S.w+'-'+S.d);const pp=pv&&pv.sets[+row.dataset.s];const im=st.done&&improved(st,pp);row.classList.toggle('imp',im);const bd=row.querySelector('.impb');if(bd)bd.textContent=im?'Mejora vs. la vez anterior: '+impTxt(st,pp):'';if(im&&!row.classList.contains('pr'))toast('Mejora en la serie '+(+row.dataset.s+1)+': '+impTxt(st,pp))}save();return}
- case'finish':{const k=S.w+'-'+S.d;const L=getLog(k,true);if(!L.done){L.done=true;save()}render();openReport(k);return}
+ case'finish':{const k=S.w+'-'+S.d;const L=getLog(k,true);const mt=markTyped(L);if(!L.done||mt){L.done=true;save()}render();openReport(k);return}
  case'open':openReport(b.dataset.k);return;
  case'copyrep':{const t=repText(b.dataset.k);navigator.clipboard?.writeText(t).then(()=>toast('Reporte copiado'),()=>toast('No se pudo copiar en este navegador'));return}
  case'exweeks':case'exalldays':{const src=P[S.pw][S.pd][+b.dataset.i];const all=a==='exalldays';let n=0;
