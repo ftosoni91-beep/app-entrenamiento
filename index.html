@@ -341,7 +341,7 @@ function estMin(exs){let t=0;for(const e of exs||[]){const n=+e.sets||1;const r=
 const estV=exs=>exs&&exs.length?`<p class="sub" style="margin:4px 0 10px">⏱ Duración estimada: ~${estMin(exs)} min (con los descansos)</p>`:'';
 function trainV(){if(!prog().length)return '<h1>Todavía no hay programa</h1><p class="sub">Tu entrenador está preparando tu planificación. Cuando la cargue, la vas a ver acá.</p>';if(!prog()[S.w]||!prog()[S.w][S.d]){S.w=0;S.d=0}const key=S.w+'-'+S.d,L=getLog(key,false)||{sleep:0,energy:0,pre:'',final:'',coach:'',done:false,ex:{},date:''};const exs=prog()[S.w][S.d];
  const rate=(k)=>`<div class="rate">${[1,2,3,4,5].map(v=>`<button data-act="rate" data-k="${k}" data-v="${v}" class="${L[k]===v?'on':''}" aria-label="${v} de 5">${v}</button>`).join('')}</div>`;
- return `<h1>Semana ${S.w+1} · Día ${S.d+1}</h1><p class="sub">${exs.length} ejercicios${L.done?' · <b>Entrenamiento terminado</b>':''}</p>${!L.done&&hasData(L)?'<p class="coach" style="margin:10px 0">Entrenamiento en curso: lo que cargaste está guardado. Cuando termines, tocá <b>Terminar y ver reporte</b> al final para cerrarlo.</p>':''}
+ return `<h1>Semana ${S.w+1} · Día ${S.d+1}</h1><p class="sub">${exs.length} ejercicios${L.done?' · <b>Entrenamiento terminado</b>':''}</p>${!L.done&&hasData(L)?'<p class="coach" style="margin:10px 0">Entrenamiento en curso: lo que cargaste está guardado. Cuando termines, tocá <b>Finalizar entrenamiento</b> al final para cerrarlo.</p>':''}
 ${weekDayChips(S.w,S.d,'cw','cd',true)}${estV(exs)}
 <section class="panel"><h2>Antes de empezar</h2><div class="row" style="gap:14px"><div><span class="lbl">Fecha</span><input type="date" id="f-date" data-f="date" value="${esc(L.date||new Date().toISOString().slice(0,10))}" style="max-width:190px"></div></div>
 <span class="lbl">Sueño (1 a 5)</span>${rate('sleep')}<span class="lbl">Energía (1 a 5)</span>${rate('energy')}
@@ -350,7 +350,7 @@ ${exs.map((e,i)=>exCard(e,i,L,key)).join('')}
 <section class="panel"><h2>Cardio al final (opcional)</h2><div class="pe"><div><label for="cd-type">Actividad</label><select id="cd-type" data-f="cd" data-k="type">${['','Caminata','Cinta','Bici','Elíptica','Running','HIIT','Otro'].map(o=>`<option value="${o}" ${((L.cardio||{}).type||'')===o?'selected':''}>${o||'—'}</option>`).join('')}</select></div><div><label for="cd-min">Minutos</label><input id="cd-min" data-f="cd" data-k="min" inputmode="numeric" value="${esc((L.cardio||{}).min||'')}"></div><div><label for="cd-km">Km (si aplica)</label><input id="cd-km" data-f="cd" data-k="km" inputmode="decimal" value="${esc((L.cardio||{}).km||'')}"></div></div></section>
 <section class="panel"><h2>Comentario final de la sesión</h2><textarea id="f-final" data-f="final" placeholder="¿Cómo te fue? ¿Algo para contarle a tu entrenador?">${esc(L.final)}</textarea></section>
 ${L.coach?`<div class="coach"><b>Consideraciones del entrenador</b><br>${esc(L.coach)}</div>`:''}
-<button class="btn wide" data-act="finish">${L.done?'Ver reporte del entrenamiento':'Terminar y ver reporte'}</button>
+${L.done?'':'<button class="btn wide" data-act="finish">Finalizar entrenamiento</button>'}<button class="btn alt wide" data-act="viewrep" style="margin-top:10px">Ver reporte</button>
 `}
 
 const nums=t=>(String(t).match(/\d+(?:[.,]\d+)?/g)||[]).map(num);
@@ -672,7 +672,8 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
   const ik=row.querySelector('input[data-f=kg]')||{value:'',placeholder:'kg'},ir=row.querySelector('input[data-f=reps]');const iq=row.querySelector('input[data-f=rir]');const N=x.swap||e.name;st.done=!st.done;row.classList.remove('pr');
   if(st.done){if(!ik.value&&ik.placeholder!=='kg'){ik.value=ik.placeholder}if(!ir.value&&ir.placeholder!=='reps'){ir.value=ir.placeholder}st.kg=ik.value.trim();st.reps=ir.value.trim();st.rir=iq?iq.value.trim():'';startTimer(+e.rest,N);const old=bestEver(N,S.w+'-'+S.d,true);const mine=bestOf(x.sets.filter((z,j)=>z.done&&z.reps!==''&&j!==+row.dataset.s));if(st.reps&&old&&better(st,old)&&better(st,mine)){row.classList.add('pr');toast('¡Nuevo récord en '+N+'! '+setStr(st))}}
   row.classList.toggle('done',st.done);{const pv=prevOf(N,S.w+'-'+S.d);const pp=pv&&pv.sets[+row.dataset.s];const im=st.done&&improved(st,pp);row.classList.toggle('imp',im);const bd=row.querySelector('.impb');if(bd)bd.textContent=im?'Mejora vs. la vez anterior: '+impTxt(st,pp):'';if(im&&!row.classList.contains('pr'))toast('Mejora en la serie '+(+row.dataset.s+1)+': '+impTxt(st,pp))}save();return}
- case'finish':{const k=S.w+'-'+S.d;const L=getLog(k,true);const mt=markTyped(L);if(!L.done||mt){L.done=true;save()}render();openReport(k);return}
+ case'finish':{const k=S.w+'-'+S.d;const L=getLog(k,true);const mt=markTyped(L);if(!L.done||mt){L.done=true;save()}render();window.scrollTo(0,0);toast('Entrenamiento terminado ✓. Tu entrenador ya lo puede ver');return}
+ case'viewrep':{const k=S.w+'-'+S.d;getLog(k,true);openReport(k);return}
  case'open':openReport(b.dataset.k);return;
  case'copyrep':{const t=repText(b.dataset.k);navigator.clipboard?.writeText(t).then(()=>toast('Reporte copiado'),()=>toast('No se pudo copiar en este navegador'));return}
  case'exweeks':case'exalldays':{const src=P[S.pw][S.pd][+b.dataset.i];const all=a==='exalldays';let n=0;
