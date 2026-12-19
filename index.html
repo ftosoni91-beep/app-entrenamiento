@@ -401,7 +401,9 @@ const KT=['Running','Bici','Caminata','Natación','Elíptica','Remo','Fútbol','
 const cardio=()=>D.cardio[S.cid]||(D.cardio[S.cid]=[]);
 const pace=c=>{const m=num(c.min),k=num(c.km);if(!m||!k)return'';if(c.type==='Bici')return kgf((k/(m/60)).toFixed(1))+' km/h';const p=m/k;return Math.floor(p)+':'+String(Math.round((p%1)*60)).padStart(2,'0')+' min/km'};
 const durf=m=>{m=num(m);const h=Math.floor(m/60),r=Math.round(m%60);return h?h+' h '+String(r).padStart(2,'0')+' min':r+' min'};
-function parseRep(t){t=String(t||'').replace(/\u00a0/g,' ');const o={},low=t.toLowerCase();
+function parseRep(t){t=String(t||'').replace(/\u00a0/g,' ');{const ls=t.split('\n');const i=ls.findIndex(l=>l.trim());if(i>=0&&/^\s*\d{1,2}:\d{2}(?!:|\.\d)(\s|$)/.test(ls[i])&&!/km|tiempo|time|dur/i.test(ls[i]))ls.splice(i,1);t=ls.join('\n')}const o={},low=t.toLowerCase();
+ const tot=t.match(/\btotal(?:es)?\b[^\n\d]*(\d{1,3}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s+(\d+[.,]\d+)/i);
+ const ivs=[...t.matchAll(/^\s*\d{1,2}\s+(?:run|correr|carrera|serie|interval\w*|trabajo|work)\s+(\d{1,2}:\d{2})(?:\.\d)?\s+\S+\s+(\d{1,2}:\d{2})/gim)];
  const types=[['Running',/run|carrera|correr|trote|trail|jog|rodaje|fondo|pasadas|series/],['Bici',/bici|cicl|cycl|ride|bike|spinning/],['Caminata',/camin|walk|hike|senderismo|andar/],['Natación',/nata|swim|piscina|pool/],['Elíptica',/el[ií]ptic|elliptical/],['Remo',/\bremo\b|rowing/]];
  for(const[n,re]of types)if(re.test(low)){o.type=n;break}
  const kmL=t.match(/(?:distancia|distance|dist\.?)\D{0,15}?(\d+(?:[.,]\d+)?)\s*(km|kil[oó]metros|mi)?/i),kmA=t.match(/(\d+(?:[.,]\d+)?)\s*(?:km|kil[oó]metros)\b(?!\s*\/?\s*h)/i);
@@ -417,7 +419,9 @@ function parseRep(t){t=String(t||'').replace(/\u00a0/g,' ');const o={},low=t.toL
  const hr=t.match(/(?:fc|frecuencia\s+card[ií]aca|pulso|heart\s*rate|hr)\s*(?:media|promedio|prom\.?|avg|average|med\.?)?\D{0,12}?(\d{2,3})\s*(?:ppm|lpm|bpm)?/i)||t.match(/(?:media|promedio|avg|average)\D{0,12}?(\d{2,3})\s*(?:ppm|lpm|bpm)/i)||t.match(/(\d{2,3})\s*(?:ppm|lpm|bpm)/i);
  if(hr&&+hr[1]>=40&&+hr[1]<=230)o.hr=hr[1];
  const d=t.match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);if(d){const y=d[3].length===2?'20'+d[3]:d[3];const mo=+d[2],da=+d[1];if(mo>=1&&mo<=12&&da>=1&&da<=31)o.date=y+'-'+String(mo).padStart(2,'0')+'-'+String(da).padStart(2,'0')}
- const el=t.match(/(?:desnivel|elevaci[oó]n|ascenso|elevation gain|ascent)\D{0,15}?(\d+)\s*m\b/i);if(el)o.note=('Desnivel '+el[1]+' m').trim();
+if(tot){o.min=+((tot[3]!=null?(+tot[1])*60+(+tot[2])+(+tot[3])/60:(+tot[1])+(+tot[2])/60)).toFixed(1);const v=num(tot[4]);if(v>0&&v<500)o.km=+v.toFixed(2)}
+ if(ivs.length>=2){const rec=t.match(/^\s*(?:recovery|recuperaci[oó]n|descanso|rest)\s+(\d{1,2}:\d{2})/im);o.note=`Series: ${ivs.length} × ${ivs[0][1]} a ${ivs.map(m=>m[2]).join(', ')} /km`+(rec?` · recuperación ${rec[1]}`:'')}
+ const el=t.match(/(?:desnivel|elevaci[oó]n|ascenso|elevation gain|ascent)\D{0,15}?(\d+)\s*m\b/i);if(el)o.note=[o.note,'Desnivel '+el[1]+' m'].filter(Boolean).join(' · ');
  return o}
 function applyRep(o){const set=(id,v)=>{const e=$('#'+id);if(e&&v!=null&&v!=='')e.value=v};if(o.type){const sel=$('#k-type');if(sel)sel.value=o.type}set('k-date',o.date);set('k-min',o.min!=null?kgf(o.min):'');set('k-km',o.km!=null?kgf(o.km):'');set('k-hr',o.hr);if(o.note){const n=$('#k-note');if(n&&!n.value)n.value=o.note}
  const got=[o.type,o.min!=null&&durf(o.min),o.km!=null&&kgf(o.km)+' km',o.hr&&o.hr+' ppm'].filter(Boolean);const st=$('#k-status');if(st)st.textContent=got.length?'Encontré: '+got.join(' · ')+'. Revisá y tocá Guardar actividad.':'No encontré datos claros. Completalos a mano.';return got.length}
