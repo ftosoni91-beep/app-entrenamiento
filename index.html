@@ -401,11 +401,38 @@ const KT=['Running','Bici','Caminata','Natación','Elíptica','Remo','Fútbol','
 const cardio=()=>D.cardio[S.cid]||(D.cardio[S.cid]=[]);
 const pace=c=>{const m=num(c.min),k=num(c.km);if(!m||!k)return'';if(c.type==='Bici')return kgf((k/(m/60)).toFixed(1))+' km/h';const p=m/k;return Math.floor(p)+':'+String(Math.round((p%1)*60)).padStart(2,'0')+' min/km'};
 const durf=m=>{m=num(m);const h=Math.floor(m/60),r=Math.round(m%60);return h?h+' h '+String(r).padStart(2,'0')+' min':r+' min'};
+function parseRep(t){t=String(t||'').replace(/\u00a0/g,' ');const o={},low=t.toLowerCase();
+ const types=[['Running',/run|carrera|correr|trote|trail|jog|rodaje|fondo|pasadas|series/],['Bici',/bici|cicl|cycl|ride|bike|spinning/],['Caminata',/camin|walk|hike|senderismo|andar/],['Natación',/nata|swim|piscina|pool/],['Elíptica',/el[ií]ptic|elliptical/],['Remo',/\bremo\b|rowing/]];
+ for(const[n,re]of types)if(re.test(low)){o.type=n;break}
+ const kmL=t.match(/(?:distancia|distance|dist\.?)\D{0,15}?(\d+(?:[.,]\d+)?)\s*(km|kil[oó]metros|mi)?/i),kmA=t.match(/(\d+(?:[.,]\d+)?)\s*(?:km|kil[oó]metros)\b(?!\s*\/?\s*h)/i);
+ const kmM=kmL&&kmL[1]&&(kmL[2]||!kmA)?kmL:kmA;if(kmM){let v=num(kmM[1]);if(kmM[2]&&/^mi/i.test(kmM[2]))v*=1.609;if(v>0&&v<500)o.km=+v.toFixed(2)}
+ const toMin=(h,m,s2)=>(+h||0)*60+(+m||0)+(+s2||0)/60;let dur=null;
+ const lab=t.match(/(?:tiempo(?:\s+total|\s+en\s+movimiento)?|duraci[oó]n|time|moving time|elapsed time)\D{0,15}?(\d{1,2}):(\d{2})(?::(\d{2}))?(?!\s*(?:\/|min\/|por)\s*(?:km|mi))/i);
+ if(lab)dur=lab[3]!=null?toMin(lab[1],lab[2],lab[3]):toMin(0,lab[1],lab[2]);
+ if(dur==null){const hm=t.match(/(\d{1,2})\s*h(?:oras?|rs?)?\s*(\d{1,2})\s*m(?:in)?(?:\s*(\d{1,2})\s*s)?/i);if(hm)dur=toMin(hm[1],hm[2],hm[3])}
+ if(dur==null){const all=[...t.matchAll(/(\d{1,2}):(\d{2}):(\d{2})(?!\s*(?:\/|min\/|por)\s*(?:km|mi))/g)];if(all.length)dur=toMin(all[0][1],all[0][2],all[0][3])}
+ if(dur==null){const all=[...t.matchAll(/(\d{1,3}):(\d{2})(?!\s*(?:\/|min\s*\/|por|\/\s*km|min\/km))(?![:\d])/g)].filter(m=>!/^\s*(\/|min\s*\/|por|")\s*(km|mi)?/i.test(t.slice(m.index+m[0].length,m.index+m[0].length+8))&&!/(ritmo|pace)\D{0,10}$/i.test(t.slice(Math.max(0,m.index-14),m.index)));if(all.length)dur=toMin(0,all[0][1],all[0][2])}
+ if(dur==null){const mm=t.match(/(\d+(?:[.,]\d+)?)\s*min(?:utos)?\b(?!\s*\/)/i);if(mm)dur=num(mm[1])}
+ if(dur!=null&&dur>0&&dur<1440)o.min=+dur.toFixed(1);
+ const hr=t.match(/(?:fc|frecuencia\s+card[ií]aca|pulso|heart\s*rate|hr)\s*(?:media|promedio|prom\.?|avg|average|med\.?)?\D{0,12}?(\d{2,3})\s*(?:ppm|lpm|bpm)?/i)||t.match(/(?:media|promedio|avg|average)\D{0,12}?(\d{2,3})\s*(?:ppm|lpm|bpm)/i)||t.match(/(\d{2,3})\s*(?:ppm|lpm|bpm)/i);
+ if(hr&&+hr[1]>=40&&+hr[1]<=230)o.hr=hr[1];
+ const d=t.match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);if(d){const y=d[3].length===2?'20'+d[3]:d[3];const mo=+d[2],da=+d[1];if(mo>=1&&mo<=12&&da>=1&&da<=31)o.date=y+'-'+String(mo).padStart(2,'0')+'-'+String(da).padStart(2,'0')}
+ const el=t.match(/(?:desnivel|elevaci[oó]n|ascenso|elevation gain|ascent)\D{0,15}?(\d+)\s*m\b/i);if(el)o.note=('Desnivel '+el[1]+' m').trim();
+ return o}
+function applyRep(o){const set=(id,v)=>{const e=$('#'+id);if(e&&v!=null&&v!=='')e.value=v};if(o.type){const sel=$('#k-type');if(sel)sel.value=o.type}set('k-date',o.date);set('k-min',o.min!=null?kgf(o.min):'');set('k-km',o.km!=null?kgf(o.km):'');set('k-hr',o.hr);if(o.note){const n=$('#k-note');if(n&&!n.value)n.value=o.note}
+ const got=[o.type,o.min!=null&&durf(o.min),o.km!=null&&kgf(o.km)+' km',o.hr&&o.hr+' ppm'].filter(Boolean);const st=$('#k-status');if(st)st.textContent=got.length?'Encontré: '+got.join(' · ')+'. Revisá y tocá Guardar actividad.':'No encontré datos claros. Completalos a mano.';return got.length}
+let OCRW=null;function loadScript(src){return new Promise((res,rej)=>{if(window.Tesseract)return res();const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
+async function ocrImage(file){const st=$('#k-status');const say=t=>{if(st)st.textContent=t};
+ try{say('Preparando el lector… (la primera vez puede tardar un minuto)');await loadScript('ocr/tesseract.min.js');
+  if(!OCRW){OCRW=await Tesseract.createWorker('spa',1,{workerPath:'ocr/worker.min.js',corePath:'ocr/',langPath:'ocr/',gzip:true,logger:m=>{if(m.status==='recognizing text')say('Leyendo la captura… '+Math.round(m.progress*100)+'%')}})}
+  say('Leyendo la captura…');const im=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file)});
+  const{data}=await OCRW.recognize(im);const ta=$('#k-rep');if(ta)ta.value=data.text;applyRep(parseRep(data.text))}
+ catch(e){console.warn(e);say('No pude leer la captura. Probá pegando el texto o cargalo a mano.')}}
 function cardioV(){const C=cardio().slice().sort((a,b)=>a.date<b.date?1:-1);const today=new Date();const wk=new Date(today);wk.setDate(today.getDate()-6);const w0=wk.toISOString().slice(0,10);
  const week=C.filter(c=>c.date>=w0);const tm=week.reduce((t,c)=>t+num(c.min),0),tk=week.reduce((t,c)=>t+num(c.km),0);
  return `<h2 style="margin-top:14px">Otros entrenamientos</h2><p class="sub">Running, bici, caminata, otros deportes… para llevar el control. Si elegís "Otro", escribí cuál en la nota. ${S.user==='coach'?'Lo carga el alumno y lo ves acá.':'Tu entrenador lo ve.'}</p>
 <div class="kpis"><div><b>${week.length}</b><span>Sesiones (últimos 7 días)</span></div><div><b>${durf(tm)}</b><span>Tiempo total</span></div><div><b>${kgf(+tk.toFixed(1))} km</b><span>Distancia total</span></div></div>
-<section class="panel"><h2>Nueva actividad</h2><div class="pe"><div class="w2"><label for="k-type">Tipo</label><select id="k-type">${KT.map(t=>`<option>${t}</option>`).join('')}</select></div><div class="w2"><label for="k-date">Fecha</label><input id="k-date" type="date" value="${today.toISOString().slice(0,10)}"></div>
+<section class="panel"><h2>Nueva actividad</h2><details class="imp-rep" style="margin:0 0 12px"${S.repOpen?' open':''}><summary><b>📋 Cargar desde el reporte del reloj</b></summary><p class="sub" style="font-size:14px">Pegá el texto que comparte la app del reloj (Garmin, Strava, Apple, Polar, Coros…) o subí una captura de pantalla. La app completa los datos y vos los revisás antes de guardar.</p><textarea id="k-rep" placeholder="Pegá acá el reporte…" style="min-height:90px"></textarea><div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px"><button class="btn alt" data-act="krep">Leer texto</button><label class="btn alt" style="cursor:pointer">📷 Leer captura<input type="file" id="k-img" accept="image/*" hidden></label></div><p class="sub" id="k-status" style="font-size:13px;margin:6px 0 0"></p></details><div class="pe"><div class="w2"><label for="k-type">Tipo</label><select id="k-type">${KT.map(t=>`<option>${t}</option>`).join('')}</select></div><div class="w2"><label for="k-date">Fecha</label><input id="k-date" type="date" value="${today.toISOString().slice(0,10)}"></div>
 <div><label for="k-min">Tiempo (min)</label><input id="k-min" inputmode="decimal" placeholder="30"></div><div><label for="k-km">Distancia (km)</label><input id="k-km" inputmode="decimal" placeholder="5"></div><div><label for="k-hr">Pulso medio</label><input id="k-hr" inputmode="numeric" placeholder="opcional"></div><div><label for="k-rpe">Esfuerzo (1-10)</label><input id="k-rpe" inputmode="numeric" placeholder="opcional"></div>
 <div class="w4"><label for="k-note">Nota</label><input id="k-note" placeholder="Ej.: series 6×400 m, cuestas, rodaje suave"></div></div><button class="btn" data-act="addk" style="margin-top:12px">Guardar actividad</button></section>
 ${C.length?`<div class="list">${C.map(c=>`<div class="hist"><b>${esc(c.type)}</b> <span class="sub">${datef(c.date)}</span><br>${[c.min?durf(c.min):'',c.km?kgf(c.km)+' km':'',pace(c),c.hr?esc(c.hr)+' ppm':'',c.rpe?'esfuerzo '+esc(c.rpe)+'/10':''].filter(Boolean).join(' · ')}${c.note?`<br><span class="sub">${esc(c.note)}</span>`:''}<button class="mini" data-act="delk" data-v="${esc(c.id)}" aria-label="Borrar actividad">✕</button></div>`).join('')}</div>`:'<p class="sub">Todavía no hay actividades.</p>'}`}
@@ -658,6 +685,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  case'calday':S.calD=v;S.calM='sem';break;
  case'habk':S.hab=v;break;
  case'tpr':S.tpr=v;break;
+ case'krep':applyRep(parseRep($('#k-rep').value));return;
  case'informe':S.ipr=S.tpr==='all'?'all':'4';openInforme();return;
  case'ipr':S.ipr=v;openInforme();return;
  case'infprint':window.print();return;
@@ -730,7 +758,7 @@ document.addEventListener('input',ev=>{const t=ev.target,f=t.dataset.f;if(!f)ret
  else if(f==='cd'){(L.cardio||(L.cardio={}))[t.dataset.k]=val.trim()}
  else L[f]=val;
  save()});
-document.addEventListener('change',ev=>{const t=ev.target;if(t.id==='h-week'){S.habW=t.value;render();return}if(t.id==='t-ex'){S.tex=t.value;render();return}if(t.id==='m-from'){S.mFrom=t.value;render();return}if(t.id==='m-to'){S.mTo=t.value;render();return}if(t.dataset.f==='prop'){try{localStorage.setItem('propnext',t.checked?'1':'0')}catch(e){}toast(t.checked?'Los cambios se aplican también a las semanas siguientes':'Los cambios se aplican solo a esta semana');return}if(t.dataset.f==='pf'&&(t.dataset.k==='sets'||t.dataset.k==='askRir'||t.dataset.k==='noKg'))render()});
+document.addEventListener('change',ev=>{const t=ev.target;if(t.id==='h-week'){S.habW=t.value;render();return}if(t.id==='t-ex'){S.tex=t.value;render();return}if(t.id==='m-from'){S.mFrom=t.value;render();return}if(t.id==='k-img'&&t.files&&t.files[0]){ocrImage(t.files[0]);t.value='';return}if(t.id==='m-to'){S.mTo=t.value;render();return}if(t.dataset.f==='prop'){try{localStorage.setItem('propnext',t.checked?'1':'0')}catch(e){}toast(t.checked?'Los cambios se aplican también a las semanas siguientes':'Los cambios se aplican solo a esta semana');return}if(t.dataset.f==='pf'&&(t.dataset.k==='sets'||t.dataset.k==='askRir'||t.dataset.k==='noKg'))render()});
 $('#sheet').addEventListener('click',ev=>{if(ev.target.id==='sheet'){$('#sheet').hidden=true;render()}});
 document.addEventListener('submit',ev=>{if(ev.target.id==='authf')authSubmit(ev)});
 if(SB)S.user='boot';render();
