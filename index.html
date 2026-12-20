@@ -62,7 +62,7 @@ main{max-width:760px;margin:0 auto;padding:18px max(16px,4vw)}
 .c0{background:#d42a2a}.c1{background:#1f5fd1}.c2{background:#e0b000;color:#1a1a1a}.c3{background:#2e8b3e}
 .rx{margin:4px 0 0;color:var(--soft);font-size:15px}
 .rx b{color:var(--ink);font:700 19px "Barlow Condensed",sans-serif}
-.tip{margin:10px 0 0;font-size:15px;background:var(--card);border-radius:10px;padding:8px 10px}
+.tip{white-space:pre-line;margin:10px 0 0;font-size:15px;background:var(--card);border-radius:10px;padding:8px 10px}
 .ref{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px;margin:12px 0}
 .ref>div{background:var(--card);border-radius:12px;padding:8px 10px}
 .ref span{display:block;font-size:13px;color:var(--soft)}
@@ -189,6 +189,7 @@ svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px}
 <script>
 (function(){
 const $=s=>document.querySelector(s);
+const linkify=v=>esc(v).replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">Ver video</a>`);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let n=0;const uid=()=>'e'+Date.now().toString(36)+(n++);
 const E=(name,sets,reps,rir,rest,video='',note='')=>({name,sets,reps,rir,rest,video,note});
@@ -369,7 +370,7 @@ function exCard(e,i,L,key){const x=L.ex[e.id];const N=x&&x.swap||e.name;const R=
   const im=v.done&&improved(v,p);return `<div class="set ${v.done?'done':''} ${im?'imp':''} ${R?'':'norir'}" data-e="${e.id}" data-s="${s}"><span>S${s+1}</span>${e.noKg?`<span class="sub" style="text-align:center;font-size:13px">sin peso</span>`:`<input id="kg-${e.id}-${s}" data-f="kg" inputmode="decimal" aria-label="Kilos serie ${s+1}" value="${esc(v.kg!==''&&v.kg!=null?v.kg:kgf(defKg(e,s,prev,sg)))}" placeholder="kg">`}<input id="rp-${e.id}-${s}" data-f="reps" inputmode="numeric" aria-label="Repeticiones serie ${s+1}" value="${esc(v.reps)}" placeholder="${(e.rps||[])[s]?esc(e.rps[s]):p?esc(p.reps):'reps'}">${R?`<input id="ri-${e.id}-${s}" data-f="rir" inputmode="decimal" aria-label="RIR serie ${s+1}" value="${esc(v.rir??'')}" placeholder="${(e.rirs||[])[s]?esc(e.rirs[s]):'RIR'}">`:''}<button class="chk" data-act="done" aria-label="Serie ${s+1} hecha">✓</button>${tg(e,s)}<small class="impb">${im?'Mejora vs. la vez anterior: '+esc(impTxt(v,p)):''}</small><div class="sc">${v.c!=null&&v.c!==''||S.cmt===e.id+'-'+s?`<input id="sc-${e.id}-${s}" data-f="sc" data-e="${e.id}" data-s="${s}" value="${esc(v.c||'')}" placeholder="Comentario de la serie ${s+1}" aria-label="Comentario serie ${s+1}">`:`<button class="lnk" data-act="cmt" data-v="${e.id}-${s}">+ comentario</button>`}</div></div>`}).join('');
  return `<article class="ex"><div class="exh"><span class="disc c${i%4}">${i+1}</span><div style="flex:1"><h3>${esc(N)}</h3>${x&&x.swap?`<p class="rx">Cambiado en esta sesión, en lugar de ${esc(e.name)} · <button class="lnk" data-act="swapundo" data-v="${e.id}">Volver al original</button></p>`:''}<p class="rx"><b>${esc(e.sets)} × ${esc(e.reps)}</b>${(e.kgs||[]).slice(0,+e.sets).some(Boolean)?` · <b>${(e.kgs||[]).slice(0,+e.sets).map(k=>k?esc(kgf(k)):'–').join(' / ')} kg</b>`:''}${e.rir!==''?` · <span style="white-space:nowrap">RIR ${esc(e.rir)}</span>`:''} · <span style="white-space:nowrap">Descanso ${restf(e.rest)}</span></p></div></div>
 ${S.swapEdit===e.id?`<div class="row" style="margin-top:10px"><input id="sw-${e.id}" value="${esc(N)}" aria-label="Nuevo ejercicio" style="flex:1;min-width:160px"><button class="btn" data-act="swapok" data-v="${e.id}">Guardar</button><button class="btn alt" data-act="swapcancel">Cancelar</button></div>`:''}
-${e.note?`<p class="tip"><b>Indicación:</b> ${esc(e.note)}</p>`:''}
+${e.note?`<p class="tip"><b>Indicación:</b> ${linkify(e.note)}</p>`:''}
 <div class="ref"><div><span>Última vez${prev?' · '+datef(prev.date):''}</span><b>${prev?prev.sets.map(s=>esc(setStr(s).replace(' kg × ','×'))).join(' · '):'Primera vez'}</b></div><div class="best"><span>Mejor marca</span><b>${best?esc(setStr(best)):'Todavía no hay'}</b></div></div>
 ${sg?`<p class="sug">Sugerencia: subí a <b>${esc(kgf(sg.kg))} kg</b>, porque ${esc(sg.why)}.</p>`:''}
 ${e.video?`<a class="vid" href="${esc(e.video)}" target="_blank" rel="noopener"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg>Ver vídeo</a>`:'<span class="novid">Sin vídeo cargado</span>'} <button class="ask" data-act="ask" data-v="${esc(N)}">Preguntar al entrenador</button> <button class="ask" data-act="swap" data-v="${e.id}">Cambiar ejercicio</button>
