@@ -87,6 +87,9 @@ main{max-width:760px;margin:0 auto;padding:18px max(16px,4vw)}
 .set input::placeholder{opacity:.75}
 .chk{width:48px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--field);font-size:20px;font-weight:700;color:var(--soft)}
 .set.done .chk{background:var(--blue);border-color:var(--blue);color:#fff}
+.rpart{margin:10px 0 0}.rpart>b{font-size:14px;text-transform:uppercase;letter-spacing:.03em;color:var(--soft)}
+.rrows{margin:4px 0 0;padding-left:20px;font-size:16px;line-height:1.4}.rrows li{margin:2px 0}
+.ex.rdone{border-color:var(--green)}
 .csteps{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
 .csteps li{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:12px;padding:6px 6px 6px 10px;background:var(--card)}
 .csteps .cm{flex:none;min-width:64px;font-weight:700;font-size:17px}
@@ -206,14 +209,14 @@ const MEAS_OLD=[['waist','Cintura','cm'],['hip','Cadera','cm'],['arm','Brazo','c
 const measOf=B=>MEAS.concat(MEAS_OLD.filter(([k])=>B.some(b=>num(b[k])))).filter(([k])=>k==='weight'||B.some(b=>num(b[k])));
 const copyWeek=wk=>wk.map(day=>day.map(e=>({...e,kgs:[...(e.kgs||[])],rps:[...(e.rps||[])],rirs:[...(e.rirs||[])],id:uid()})));
 const SB=window.supabase&&window.CFG&&window.CFG.url?window.supabase.createClient(window.CFG.url,window.CFG.key):null;
-let D={clients:[],pending:[],prog:{},logs:{},body:{},cardio:{},notes:{},msgs:{},seen:{}};let ME=null;const last={};
+let D={clients:[],pending:[],prog:{},logs:{},body:{},cardio:{},notes:{},msgs:{},seen:{},arch:{},run:{}};let ME=null;const last={};
 const S={user:null,cid:null,w:0,d:0,tab:'prog',pw:0,pd:0,ctab:'train',meas:'weight',hab:'sleep',tpr:'4',tmode:'ex',tex:'',auth:'login'};
 const syncMsg=t=>{const el=document.getElementById('sync');if(el)el.textContent=t};
 const LKEY=()=>'entreno-'+(ME?ME.id:'x');
-function colsOf(cid){const lg={},fb={};for(const[k,L]of Object.entries(D.logs[cid]||{})){const{coach,...rest}=L;lg[k]=rest;if(coach)fb[k]=coach}if(D.seen[cid]&&Object.keys(D.seen[cid]).length)fb._seen=D.seen[cid];return{prog:D.prog[cid]||[],logs:lg,body:D.body[cid]||[],cardio:D.cardio[cid]||[],feedback:fb}}
+function colsOf(cid){const lg={},fb={};for(const[k,L]of Object.entries(D.logs[cid]||{})){const{coach,...rest}=L;lg[k]=rest;if(coach)fb[k]=coach}if(D.seen[cid]&&Object.keys(D.seen[cid]).length)fb._seen=D.seen[cid];if(D.arch&&D.arch[cid]&&D.arch[cid].length)fb._arch=D.arch[cid];if(D.run&&D.run[cid])fb._run=D.run[cid];return{prog:D.prog[cid]||[],logs:lg,body:D.body[cid]||[],cardio:D.cardio[cid]||[],feedback:fb}}
 let saveT,saving=false,again=false,dirty=false;const save=()=>{dirty=true;try{localStorage.setItem(LKEY(),JSON.stringify({D,dirty:true}))}catch(e){}clearTimeout(saveT);saveT=setTimeout(flush,800);syncMsg('· guardando…')};
 async function flush(){if(!SB||!ME)return;if(saving){again=true;return}saving=true;let ok=true;
- try{for(const c of D.clients){const cols=colsOf(c.id),upd={};for(const k of Object.keys(cols)){const j=JSON.stringify(cols[k]);if(last[c.id+k]!==j)upd[k]=[cols[k],j]}
+ try{for(const c of D.clients){const cols=colsOf(c.id),upd={};for(const k of Object.keys(cols)){if(k==='feedback'&&ME.role!=='coach')continue;const j=JSON.stringify(cols[k]);if(last[c.id+k]!==j)upd[k]=[cols[k],j]}
    if(Object.keys(upd).length){const body={updated_at:new Date().toISOString()};for(const k in upd)body[k]=upd[k][0];
     const mk=Object.keys(upd).filter(k=>MERGE.includes(k));let srv=null;
     if(mk.length){const r=await SB.from('client_data').select(mk.join(',')).eq('client_id',c.id).single();if(r.error)throw r.error;srv=r.data;
@@ -258,8 +261,8 @@ async function refresh(force){if(!SB||!ME||pulling||saving||dirty||typing()||!D.
   if(dirty||saving||typing())return;let ch=false;
   for(const r of cd.data||[]){const id=r.client_id,fb=r.feedback||{};const cols={prog:r.prog||[],logs:r.logs||{},body:r.body||[],cardio:r.cardio||[],feedback:fb};
    if(Object.keys(cols).every(k=>last[id+k]===sj(cols[k])))continue;ch=true;
-   D.prog[id]=cols.prog;D.logs[id]=cols.logs;D.body[id]=cols.body;D.cardio[id]=cols.cardio;D.seen[id]=fb._seen||{};for(const k in cols)last[id+k]=sj(cols[k]);
-   for(const k in fb)if(k!=='_seen'&&D.logs[id][k])D.logs[id][k].coach=fb[k]}
+   D.prog[id]=cols.prog;D.logs[id]=cols.logs;D.body[id]=cols.body;D.cardio[id]=cols.cardio;D.seen[id]=fb._seen||{};(D.arch||(D.arch={}))[id]=fb._arch||[];(D.run||(D.run={}))[id]=fb._run||null;for(const k in cols)last[id+k]=sj(cols[k]);
+   for(const k in fb)if(k[0]!=='_'&&D.logs[id][k])D.logs[id][k].coach=fb[k]}
   if(!ms.error&&ms.data){const nm={};for(const r of ms.data)(nm[r.client_id]||(nm[r.client_id]=[])).push(toMsg(r));if(sj(nm)!==sj(D.msgs)){D.msgs=nm;ch=true}}
   lastPull=Date.now();if(ch){let fx=0;for(const c of D.clients)fx+=fixUnchecked(c.id);if(fx)save();try{localStorage.setItem(LKEY(),JSON.stringify({D,dirty:false}))}catch(e){}render()}
  }catch(e){console.warn(e)}finally{pulling=false}}
@@ -277,11 +280,11 @@ async function loadAll(user){syncMsg('· cargando…');
  const cd=await SB.from('client_data').select('*').in('client_id',ids);
  const ms=await SB.from('messages').select('*').in('client_id',ids).order('created_at');
  const cn=me.role==='coach'?await SB.from('coach_notes').select('*'):{data:[]};
- D={clients:[],pending:[],prog:{},logs:{},body:{},cardio:{},notes:{},msgs:{},seen:{}};
+ D={clients:[],pending:[],prog:{},logs:{},body:{},cardio:{},notes:{},msgs:{},seen:{},arch:{},run:{}};
  for(const x of profs){const c={id:x.id,name:x.name||x.email||'Sin nombre',email:x.email||'',goal:x.goal||'',notes:'',role:x.role};if(x.role!=='coach'&&!x.approved){D.pending.push(c);continue}D.clients.push(c);last[c.id+'p']=JSON.stringify([c.name,c.goal])}
- for(const r of cd.data||[]){const id=r.client_id;D.prog[id]=r.prog||[];D.logs[id]=r.logs||{};D.body[id]=r.body||[];D.cardio[id]=r.cardio||[];const fb=r.feedback||{};D.seen[id]=fb._seen||{};
+ for(const r of cd.data||[]){const id=r.client_id;D.prog[id]=r.prog||[];D.logs[id]=r.logs||{};D.body[id]=r.body||[];D.cardio[id]=r.cardio||[];const fb=r.feedback||{};D.seen[id]=fb._seen||{};D.arch[id]=fb._arch||[];D.run[id]=fb._run||null;
   const cols={prog:D.prog[id],logs:D.logs[id],body:D.body[id],cardio:D.cardio[id],feedback:fb};for(const k in cols)last[id+k]=JSON.stringify(cols[k]);
-  for(const k in fb)if(k!=='_seen'&&D.logs[id][k])D.logs[id][k].coach=fb[k]}
+  for(const k in fb)if(k[0]!=='_'&&D.logs[id][k])D.logs[id][k].coach=fb[k]}
  for(const r of cn.data||[]){D.notes[r.client_id]=r.notes||[];const c=D.clients.find(z=>z.id===r.client_id);if(c)c.notes=r.private_text||'';last[r.client_id+'n']=JSON.stringify([r.notes||[],r.private_text||''])}
  for(const r of ms.data||[])(D.msgs[r.client_id]||(D.msgs[r.client_id]=[])).push(toMsg(r));
  try{const loc=JSON.parse(localStorage.getItem(LKEY()));if(loc&&loc.dirty&&loc.D){const ld=loc.D;for(const c of D.clients){
@@ -289,6 +292,8 @@ async function loadAll(user){syncMsg('· cargando…');
    // (programa, notas y comentarios), así una copia vieja guardada en su teléfono no borra entrenamientos nuevos.
    const own=me.role==='coach'?['prog','notes']:(c.id===me.id?['logs','body','cardio']:[]);
    for(const k of own){if(ld[k]&&ld[k][c.id]!==undefined)D[k][c.id]=ld[k][c.id]}
+   // Si el entrenador pasó el plan a Planes anteriores, no revivir esos entrenamientos desde la copia vieja del teléfono
+   if(own.includes('logs')&&(D.arch[c.id]||[]).length&&D.logs[c.id]){const old=new Set();for(const a of D.arch[c.id])for(const[x,L]of Object.entries(a.logs||{})){const{coach,...r}=L||{};old.add(x+'|'+JSON.stringify(r))}for(const[x,L]of Object.entries(D.logs[c.id])){const{coach,...r}=L||{};if(old.has(x+'|'+JSON.stringify(r)))delete D.logs[c.id][x]}}
    if(me.role==='coach'){for(const[x,L]of Object.entries((ld.logs||{})[c.id]||{}))if(L&&L.coach&&D.logs[c.id]&&D.logs[c.id][x])D.logs[c.id][x].coach=L.coach;if(ld.seen&&ld.seen[c.id])D.seen[c.id]=ld.seen[c.id]}}toast('Recuperé cambios que no se habían guardado');setTimeout(flush,500)}}catch(e){}
  {let fx=0;for(const c of D.clients)fx+=fixUnchecked(c.id);if(fx)setTimeout(save,300)}
  if(me.role!=='coach'){try{const h=hashStr(JSON.stringify(D.prog[me.id]||[])),k='progseen-'+me.id,o=localStorage.getItem(k);if(o&&o!==h)S.progChanged=h;else localStorage.setItem(k,h)}catch(e){}}
@@ -304,8 +309,10 @@ const datef=s=>{if(!s)return'';const[y,m,d]=s.split('-');const wd=['dom','lun','
 const norm=s=>String(s).trim().toLowerCase();
 const ord=k=>{const[w,d]=k.split('-').map(Number);return w*10+d};
 const client=()=>D.clients.find(c=>c.id===S.cid);
-const prog=()=>D.prog[S.cid]||(D.prog[S.cid]=[]);
-const logs=()=>D.logs[S.cid]||(D.logs[S.cid]={});
+// Viendo un plan anterior (archivado): programa y registros salen del archivo, solo para el entrenador
+const AR=()=>S.arch!=null&&S.user==='coach'&&S.view!=='client'?((D.arch||{})[S.cid]||[])[S.arch]||null:null;
+const prog=()=>{const a=AR();return a?a.prog:D.prog[S.cid]||(D.prog[S.cid]=[])};
+const logs=()=>{const a=AR();return a?a.logs:D.logs[S.cid]||(D.logs[S.cid]={})};
 const setStr=s=>(s.kg!==''&&s.kg!=null&&num(s.kg)?kgf(s.kg)+' kg × ':'× ')+s.reps+(s.rir!=null&&s.rir!==''?' @'+kgf(s.rir):'');
 const better=(a,b)=>!b||num(a.kg)>num(b.kg)||(num(a.kg)===num(b.kg)&&(parseInt(a.reps)||0)>(parseInt(b.reps)||0));
 const bestOf=sets=>sets.reduce((m,s)=>better(s,m)?s:m,null);
@@ -353,7 +360,7 @@ const newReplies=()=>Object.entries(logs()).filter(([,L])=>L&&L.coach&&L.coach.t
 const isPreview=()=>S.user==='coach'&&S.cid!==ME.id;
 function repliesV(){const R=newReplies();if(!R.length)return'';const top=R.slice(0,3),more=R.length-top.length;
  return `<section class="coach" style="margin:0 0 12px"><b>💬 Tu entrenador te respondió</b>${top.map(([k,L])=>{const[w,d]=k.split('-').map(Number);return `<div style="margin-top:10px"><span class="sub">Semana ${w+1} · Día ${d+1}${L.date?' · '+datef(L.date):''}</span>${L.final?`<br><span class="sub">Vos: “${esc(L.final.length>120?L.final.slice(0,120)+'…':L.final)}”</span>`:''}<p style="margin:4px 0 0;white-space:pre-line">${esc(L.coach)}</p><button class="lnk" data-act="open" data-k="${k}">Ver la sesión</button></div>`}).join('')}${more>0?`<p class="sub" style="margin:10px 0 0">Y ${more} más: ${more>1?'las encontrás':'la encontrás'} en Mi progreso, en las sesiones que dicen “Respuesta”.</p>`:''}<button class="btn wide" data-act="replyok" style="margin-top:12px">Entendido</button></section>`}
-function clientV(){const nu=unread('t');return repliesV()+(nu&&S.ctab!=='chat'?`<div class="coach" style="margin:0 0 12px;display:flex;gap:10px;align-items:center;justify-content:space-between"><span><b>Tenés ${nu>1?nu+' mensajes nuevos':'un mensaje nuevo'} de tu entrenador.</b></span><button class="btn" data-act="ctab" data-v="chat">Ver</button></div>`:'')+(S.progChanged?`<div class="coach" style="margin:0 0 12px;display:flex;gap:10px;align-items:center;justify-content:space-between"><span><b>Tu entrenador actualizó tu programa.</b><br>Revisá los cambios antes de entrenar.</span><button class="btn" data-act="progok">Entendido</button></div>`:'')+`<div class="tabs" style="margin-top:0"><button class="tab ${S.ctab==='train'?'on':''}" data-act="ctab" data-v="train">Entrenar</button><button class="tab ${S.ctab==='cal'?'on':''}" data-act="ctab" data-v="cal">Calendario</button><button class="tab ${S.ctab==='body'?'on':''}" data-act="ctab" data-v="body">Mi progreso</button><button class="tab ${S.ctab==='cardio'?'on':''}" data-act="ctab" data-v="cardio">Otros entrenos</button><button class="tab ${S.ctab==='hab'?'on':''}" data-act="ctab" data-v="hab">Sueño y pasos</button><button class="tab ${S.ctab==='chat'?'on':''}" data-act="ctab" data-v="chat">Mensajes${unread('t')?`<span class="tag b">${unread('t')}</span>`:''}</button></div>`+(S.ctab==='cal'?calendarV():S.ctab==='body'?trainProgV()+'<h2 style="margin-top:14px">Mis entrenamientos</h2><p class="sub">Tocá uno para ver su reporte.</p>'+logsV()+bodyV():S.ctab==='cardio'?cardioV():S.ctab==='hab'?habV():S.ctab==='chat'?calV()+chatV('c'):trainV()+(CAL()?'<div style="text-align:center">'+calV()+'</div>':''))}
+function clientV(){const nu=unread('t');return repliesV()+(nu&&S.ctab!=='chat'?`<div class="coach" style="margin:0 0 12px;display:flex;gap:10px;align-items:center;justify-content:space-between"><span><b>Tenés ${nu>1?nu+' mensajes nuevos':'un mensaje nuevo'} de tu entrenador.</b></span><button class="btn" data-act="ctab" data-v="chat">Ver</button></div>`:'')+(S.progChanged?`<div class="coach" style="margin:0 0 12px;display:flex;gap:10px;align-items:center;justify-content:space-between"><span><b>Tu entrenador actualizó tu programa.</b><br>Revisá los cambios antes de entrenar.</span><button class="btn" data-act="progok">Entendido</button></div>`:'')+`<div class="tabs" style="margin-top:0"><button class="tab ${S.ctab==='train'?'on':''}" data-act="ctab" data-v="train">Entrenar</button><button class="tab ${S.ctab==='cal'?'on':''}" data-act="ctab" data-v="cal">Calendario</button><button class="tab ${S.ctab==='body'?'on':''}" data-act="ctab" data-v="body">Mi progreso</button>${runPlan()?`<button class="tab ${S.ctab==='run'?'on':''}" data-act="ctab" data-v="run">Running</button>`:''}<button class="tab ${S.ctab==='cardio'?'on':''}" data-act="ctab" data-v="cardio">Otros entrenos</button><button class="tab ${S.ctab==='hab'?'on':''}" data-act="ctab" data-v="hab">Sueño y pasos</button><button class="tab ${S.ctab==='chat'?'on':''}" data-act="ctab" data-v="chat">Mensajes${unread('t')?`<span class="tag b">${unread('t')}</span>`:''}</button></div>`+(S.ctab==='run'&&runPlan()?runV():S.ctab==='cal'?calendarV():S.ctab==='body'?trainProgV()+'<h2 style="margin-top:14px">Mis entrenamientos</h2><p class="sub">Tocá uno para ver su reporte.</p>'+logsV()+bodyV():S.ctab==='cardio'?cardioV():S.ctab==='hab'?habV():S.ctab==='chat'?calV()+chatV('c'):trainV()+(CAL()?'<div style="text-align:center">'+calV()+'</div>':''))}
 function estMin(exs){let t=0;for(const e of exs||[]){if(e.kind==='cardio'){t+=cTot(e)*60+60;continue}const n=+e.sets||1;const r=String(e.reps||'').toLowerCase();let w=40;const m=r.match(/(\d+(?:[.,]\d+)?)\s*(min|')/);const sx=r.match(/(\d+)\s*(s\b|seg|")/);if(m)w=num(m[1])*60;else if(sx)w=+sx[1];if(/lado|pierna/.test(r))w*=2;t+=n*w+Math.max(0,n-1)*(+e.rest||60)+60}return Math.max(5,Math.round(t/300)*5)}
 const estV=exs=>exs&&exs.length?`<p class="sub" style="margin:4px 0 10px">⏱ Duración estimada: ~${estMin(exs)} min (con los descansos)</p>`:'';
 function trainV(){if(!prog().length)return '<h1>Todavía no hay programa</h1><p class="sub">Tu entrenador está preparando tu planificación. Cuando la cargue, la vas a ver acá.</p>';if(!prog()[S.w]||!prog()[S.w][S.d]){S.w=0;S.d=0}const key=S.w+'-'+S.d,L=getLog(key,false)||{sleep:0,energy:0,pre:'',final:'',coach:'',done:false,ex:{},date:''};const exs=prog()[S.w][S.d];
@@ -411,8 +418,8 @@ function coachV(){const c=client();const pend=Object.entries(logs()).filter(([k,
  return `<h1>Panel del entrenador</h1><p class="sub">Elegí un alumno para ver y editar su perfil, su programa y sus entrenamientos.</p>
 ${studentsV()}${D.pending.length?`<section class="prio" style="border-color:var(--blue)"><h2>Esperando tu aprobación</h2>${D.pending.map(k=>`<div class="pi row" style="justify-content:space-between"><span><b>${esc(k.name)}</b><br><span class="sub">${esc(k.email)}</span></span><button class="btn" data-act="approve" data-v="${esc(k.id)}">Aprobar</button></div>`).join('')}</section>`:''}<p class="note" style="margin:6px 0">Para sumar un alumno, mandale el enlace de la app: se registra y aparece acá para que lo apruebes. Si no lo ves, tocá <b>Actualizar</b>.</p><button class="btn alt" data-act="reload" style="margin:-4px 0 10px">Actualizar</button>
 <div class="row" style="justify-content:space-between;margin-top:6px"><div><h2 style="margin:0">${esc(c.name)}</h2><span class="sub">${esc(c.goal)}</span></div><button class="btn alt" data-act="asclient">Ver como el alumno</button></div>
-<div class="tabs"><button class="tab ${S.tab==='prog'?'on':''}" data-act="tab" data-v="prog">Programa</button><button class="tab ${S.tab==='logs'?'on':''}" data-act="tab" data-v="logs">Registros${pend?`<span class="tag" title="sin revisar">${pend}</span>`:''}</button><button class="tab ${S.tab==='cal'?'on':''}" data-act="tab" data-v="cal">Calendario</button><button class="tab ${S.tab==='body'?'on':''}" data-act="tab" data-v="body">Progreso</button><button class="tab ${S.tab==='cardio'?'on':''}" data-act="tab" data-v="cardio">Otros entrenos</button><button class="tab ${S.tab==='hab'?'on':''}" data-act="tab" data-v="hab">Sueño y pasos</button><button class="tab ${S.tab==='notes'?'on':''}" data-act="tab" data-v="notes">Notas${openNotes()?`<span class="tag">${openNotes()}</span>`:''}</button><button class="tab ${S.tab==='chat'?'on':''}" data-act="tab" data-v="chat">Mensajes${unread('c')?`<span class="tag b">${unread('c')}</span>`:''}</button><button class="tab ${S.tab==='prof'?'on':''}" data-act="tab" data-v="prof">Perfil</button></div>
-${S.tab==='cal'?calendarV():S.tab==='prog'?prioV()+progV():S.tab==='logs'?prioV()+logsV():S.tab==='body'?trainProgV()+bodyV():S.tab==='notes'?notesV():S.tab==='cardio'?cardioV():S.tab==='hab'?habV():S.tab==='chat'?chatV('t'):profV(c)}`}
+<div class="tabs"><button class="tab ${S.tab==='prog'?'on':''}" data-act="tab" data-v="prog">Programa</button><button class="tab ${S.tab==='logs'?'on':''}" data-act="tab" data-v="logs">Registros${pend?`<span class="tag" title="sin revisar">${pend}</span>`:''}</button><button class="tab ${S.tab==='cal'?'on':''}" data-act="tab" data-v="cal">Calendario</button><button class="tab ${S.tab==='body'?'on':''}" data-act="tab" data-v="body">Progreso</button>${runPlan()?`<button class="tab ${S.tab==='run'?'on':''}" data-act="tab" data-v="run">Running</button>`:''}<button class="tab ${S.tab==='cardio'?'on':''}" data-act="tab" data-v="cardio">Otros entrenos</button><button class="tab ${S.tab==='hab'?'on':''}" data-act="tab" data-v="hab">Sueño y pasos</button><button class="tab ${S.tab==='notes'?'on':''}" data-act="tab" data-v="notes">Notas${openNotes()?`<span class="tag">${openNotes()}</span>`:''}</button><button class="tab ${S.tab==='chat'?'on':''}" data-act="tab" data-v="chat">Mensajes${unread('c')?`<span class="tag b">${unread('c')}</span>`:''}</button><button class="tab ${S.tab==='prof'?'on':''}" data-act="tab" data-v="prof">Perfil</button></div>
+${AR()?archV():S.tab==='run'&&runPlan()?runV():S.tab==='cal'?calendarV():S.tab==='prog'?prioV()+progV():S.tab==='logs'?prioV()+logsV()+archListV():S.tab==='body'?trainProgV()+bodyV():S.tab==='notes'?notesV():S.tab==='cardio'?cardioV():S.tab==='hab'?habV():S.tab==='chat'?chatV('t'):profV(c)}`}
 const msgs=()=>D.msgs[S.cid]||(D.msgs[S.cid]=[]);
 const notes=()=>D.notes[S.cid]||(D.notes[S.cid]=[]);
 const unread=from=>msgs().filter(m=>m.from===from&&!m.read).length;
@@ -485,10 +492,47 @@ ${e.kind==='cardio'?`<p class="sub" style="margin:8px 0 4px">🏃 Bloque de card
 <div class="row"><button class="btn" data-act="add">+ Añadir ejercicio</button><button class="btn alt" data-act="addcardio">+ Añadir bloque de cardio</button>${S.pw<P.length-1?`<button class="btn alt" data-act="applynext">Aplicar el Día ${S.pd+1} a las semanas siguientes</button>`:''}${S.pw<P.length-1?`<button class="btn alt" data-act="copy">Copiar esta semana a la semana ${S.pw+2}</button>`:''}<button class="btn alt" data-act="addweek">+ Añadir semana</button></div>
 <p class="note">Los cambios se guardan solos y el alumno los ve al momento.</p>${copyPanel()}`}
 
+// Plan nuevo con las marcas del anterior: por nombre de ejercicio copia descanso, RIR, video e indicación
+// (si el plan nuevo no los trae) y deja como objetivo de la semana 1 los kilos de la última vez.
+function fromLast(P){const old={};for(const wk of prog())for(const day of wk||[])for(const e of day||[])old[norm(e.name)]=e;
+ for(let w=0;w<P.length;w++)for(const day of P[w])for(const e of day){const o=old[norm(e.prevName||e.name)];if(o){for(const k of['rest','rir','video','note'])if(e[k]==null)e[k]=o[k];if(e.askRir==null&&o.askRir)e.askRir=true}
+  for(const k of['rest','rir','video','note'])if(e[k]==null)e[k]=k==='rest'?90:'';
+  if(w===0&&!e.noKg&&!(e.kgs||[]).some(Boolean)){const h=hist(e.prevName||e.name).pop();if(h){const ks=h.sets.map(z=>z.kg);e.kgs=Array.from({length:+e.sets},(_,j)=>String(ks[j]??ks[ks.length-1]??''))}}
+  delete e.prevName;e.kgs=e.kgs||[];e.rps=e.rps||[];e.rirs=e.rirs||[];e.id=e.id||uid()}}
+function archiveNow(name){const LG=logs(),done=Object.values(LG).filter(L=>L&&L.done&&L.date).map(L=>L.date).sort();
+ const A=D.arch[S.cid]||(D.arch[S.cid]=[]);A.unshift({id:uid(),name:typeof name==='string'?name:'Plan anterior',from:done[0]||'',to:done[done.length-1]||'',saved:new Date().toISOString().slice(0,10),prog:prog(),logs:JSON.parse(JSON.stringify(LG))});
+ D.logs[S.cid]={};D.seen[S.cid]={}}
+function archListV(){const A=(D.arch||{})[S.cid]||[];if(!A.length)return'';
+ return `<h2 style="margin-top:22px">Planes anteriores</h2><p class="sub">Planes que ya terminó. Tocá uno para ver sus registros, marcas y progreso.</p><div class="list">${A.map((a,i)=>{const n=Object.values(a.logs||{}).filter(L=>L.done).length;return `<button data-act="arch" data-v="${i}"><b>📦 ${esc(a.name)}</b><br><span class="sub">${a.from?datef(a.from)+'/'+a.from.slice(2,4)+' – '+datef(a.to)+'/'+a.to.slice(2,4)+' · ':''}${(a.prog||[]).length} semanas · ${n} entrenamientos</span></button>`}).join('')}</div>`}
+function marksV(){const by={};for(const[k,L]of Object.entries(logs())){if(!L.done)continue;for(const x of Object.values(L.ex||{})){if(x.cardio)continue;const sets=(x.sets||[]).filter(z=>z.done&&z.reps!=='');if(!sets.length)continue;const N=(x.swap||x.name||'').trim();const b=sets.reduce((m,z)=>!m||e1rm(z)>e1rm(m)?z:m,null);const r=by[N]||(by[N]={n:N,o:[]});r.o.push({o:ord(k),date:L.date,b})}}
+ const R=Object.values(by).map(r=>{r.o.sort((a,b)=>a.o-b.o);r.f=r.o[0];r.l=r.o[r.o.length-1];r.best=r.o.reduce((m,z)=>!m||e1rm(z.b)>e1rm(m.b)?z:m,null);return r}).sort((a,b)=>a.n.localeCompare(b.n));if(!R.length)return'';
+ return `<h2 style="margin-top:18px">Marcas por ejercicio</h2><p class="sub">Primera y última vez que lo hizo en este plan, y su mejor serie.</p><div class="scroll"><table class="stack"><thead><tr><th>Ejercicio</th><th>Primera</th><th>Última</th><th>Mejor serie</th><th class="n">Cambio</th></tr></thead><tbody>${R.map(r=>{const c=r.o.length>1?pctc(e1rm(r.f.b),e1rm(r.l.b)):null;return `<tr><td data-l="Ejercicio"><b>${esc(r.n)}</b></td><td data-l="Primera">${esc(setStr(r.f.b))} <span class="sub">${datef(r.f.date)}</span></td><td data-l="Última">${esc(setStr(r.l.b))} <span class="sub">${datef(r.l.date)}</span></td><td data-l="Mejor serie"><b>${esc(setStr(r.best.b))}</b> <span class="sub">${datef(r.best.date)}</span></td><td class="n" data-l="Cambio">${c===null?'–':pctf(c)}</td></tr>`}).join('')}</tbody></table></div>`}
+function archV(){const a=AR();const n=Object.values(a.logs||{}).filter(L=>L.done).length;const t=S.atab||'logs';
+ return `<div class="coach" style="margin:14px 0;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span>📦 Estás viendo un <b>plan anterior</b>: ${esc(a.name)}${a.from?' ('+datef(a.from)+'/'+a.from.slice(2,4)+' – '+datef(a.to)+'/'+a.to.slice(2,4)+')':''} · ${n} entrenamientos.<br><span class="sub">Es solo un registro: el alumno ya no lo ve como plan activo.</span></span><button class="btn" data-act="arch" data-v="">Volver al plan actual</button></div>
+<div class="chips"><button class="chip ${t==='logs'?'on':''}" data-act="atab" data-v="logs">Registros</button><button class="chip ${t==='marks'?'on':''}" data-act="atab" data-v="marks">Marcas</button><button class="chip ${t==='prog'?'on':''}" data-act="atab" data-v="prog">Progreso</button></div>
+${t==='marks'?marksV():t==='prog'?trainProgV()||'<p class="sub">Sin datos.</p>':logsV()}`}
+// Plan de running (lo carga el entrenador por importación; lo que hace el alumno se guarda en Otros entrenos)
+const runPlan=()=>(D.run||{})[S.cid]||null;
+function runWeekNow(R){const t=new Date().toISOString().slice(0,10);let w=0;(R.weeks||[]).forEach((x,i)=>{if(x.start&&x.start<=t)w=i});return w}
+function runV(){const R=runPlan(),W=R.weeks||[];if(S.rw==null||S.rw>=W.length)S.rw=runWeekNow(R);const w=W[S.rw]||{days:[]};const C=cardio();const stu=S.user!=='coach'||S.view==='client';
+ const recOf=k=>C.find(z=>z.run===k);const dn=w.days.filter((_,d)=>recOf(S.rw+'-'+d)).length,km=w.days.reduce((t,_,d)=>{const r=recOf(S.rw+'-'+d);return t+(r?num(r.km):0)},0);
+ const blk=(R.blocks||[])[w.block];const first=W.findIndex(x=>x.block===w.block)===S.rw;
+ const rows=a=>`<ul class="rrows">${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+ const dayV=(x,d)=>{const k=S.rw+'-'+d,r=recOf(k),ed=stu&&(S.redit===k||!r);
+  return `<article class="ex run${r?' rdone':''}"><div class="exh"><span class="disc c${d%4}">${d+1}</span><div style="flex:1"><h3>${esc(x.t)}</h3>${x.goal?`<p class="rx">${esc(x.goal)}</p>`:''}</div>${r?'<span class="tag g">✓ Hecho</span>':''}</div>
+${(x.parts||[]).map(p=>`<div class="rpart"><b>${esc(p.h)}</b>${rows(p.rows||[])}</div>`).join('')}
+${r&&!ed?`<div class="coach" style="margin:10px 0 0"><b>✓ Hecho el ${datef(r.date)}</b><br>${[r.min?durf(r.min):'',r.km?kgf(r.km)+' km':'',pace(r),r.hr?esc(r.hr)+' ppm':'',r.rpe?'RPE '+esc(r.rpe)+'/10':''].filter(Boolean).join(' · ')}${r.note?`<br>${esc(r.note)}`:''}${stu?`<br><button class="mini" data-act="runedit" data-k="${k}" style="margin-top:6px;width:auto;padding:0 10px">Editar</button>`:''}</div>`:''}
+${ed?`<details class="rlog"${r?' open':''}><summary><b>Registrar este entreno</b></summary><div class="pe" style="margin-top:8px"><div class="w2"><label for="r-date-${k}">Fecha</label><input id="r-date-${k}" type="date" value="${r?esc(r.date):new Date().toISOString().slice(0,10)}"></div><div><label for="r-min-${k}">Tiempo (min)</label><input id="r-min-${k}" inputmode="decimal" value="${r?esc(r.min):''}"></div><div><label for="r-km-${k}">Distancia (km)</label><input id="r-km-${k}" inputmode="decimal" value="${r?esc(r.km):''}"></div><div><label for="r-rpe-${k}">Esfuerzo RPE (1-10)</label><input id="r-rpe-${k}" inputmode="numeric" value="${r?esc(r.rpe):''}"></div><div><label for="r-hr-${k}">Pulso medio</label><input id="r-hr-${k}" inputmode="numeric" placeholder="opcional" value="${r?esc(r.hr):''}"></div><div class="w4"><label for="r-note-${k}">¿Cómo te fue?</label><input id="r-note-${k}" placeholder="Ritmos de las series, sensaciones, molestias…" value="${r?esc(r.note):''}"></div></div><button class="btn" data-act="runlog" data-k="${k}" style="margin-top:10px">Guardar</button></details>`:!r&&!stu?'<p class="sub" style="margin:8px 0 0">Todavía no lo registró.</p>':''}</article>`};
+ return `<h2 style="margin-top:14px">🏃 ${esc(R.title||'Plan de running')}</h2>${R.period?`<p class="sub">${esc(R.period)}</p>`:''}${R.goal?`<p class="tip"><b>Objetivo:</b> ${esc(R.goal)}</p>`:''}
+${(R.info||[]).length?`<details class="panel" style="margin-top:10px"><summary><b>Cómo leer el plan</b></summary>${R.info.map(p=>`<div class="rpart"><b>${esc(p.h)}</b>${rows(p.rows||[])}</div>`).join('')}</details>`:''}
+<div class="chips" style="margin-top:12px">${W.map((x,i)=>`<button class="chip ${i===S.rw?'on':''}" data-act="rwk" data-v="${i}">${esc(x.t)}</button>`).join('')}</div>
+${blk&&first?`<div class="tip" style="margin-top:10px"><b>${esc(blk.t)}</b>${blk.goal?'<br>'+esc(blk.goal):''}</div>`:''}
+<h2 style="margin:14px 0 2px">${esc(w.t)}${w.dates?` <span class="sub" style="font-weight:400">· ${esc(w.dates)}</span>`:''}</h2><p class="sub">${dn}/${w.days.length} entrenos hechos${km?' · '+kgf(+km.toFixed(1))+' km':''}</p>${w.note?`<p class="tip">${esc(w.note)}</p>`:''}
+${w.days.map(dayV).join('')}${stu?'<p class="note">Lo que registres acá también aparece en Otros entrenos.</p>':''}`}
 function logsV(){const ks=Object.keys(logs()).filter(k=>logs()[k].done||Object.keys(logs()[k].ex).length).sort((a,b)=>ord(b)-ord(a));
  if(!ks.length)return '<p class="sub">Todavía no registró ningún entrenamiento.</p>';
  return `<div class="list">${ks.map(k=>{const L=logs()[k];const[w,d]=k.split('-').map(Number);const r=report(k);
-  return `<button data-act="open" data-k="${k}"><b>Semana ${w+1} · Día ${d+1}</b> <span class="sub">${datef(L.date)}</span>${!L.done?'<span class="tag b">En curso</span>':S.user==='coach'&&(D.seen[S.cid]||{})[k]&&!L.coach?'<span class="ok" style="margin-left:6px">✓ Visto</span>':!L.coach?'<span class="tag">Sin revisar</span>':''}${L.coach&&(S.user!=='coach'||S.view==='client')?'<span class="tag b">💬 Respuesta</span>':''}${r.prs?`<span class="tag">${r.prs} récord${r.prs>1?'s':''}</span>`:''}<br><span class="sub">${r.done}/${r.total} series · Sueño ${L.sleep||'–'}/5 · Energía ${L.energy||'–'}/5${L.final?' · “'+esc(L.final.slice(0,60))+'”':''}</span></button>`}).join('')}</div>`}
+  return `<button data-act="open" data-k="${k}"><b>Semana ${w+1} · Día ${d+1}</b> <span class="sub">${datef(L.date)}</span>${AR()?'':!L.done?'<span class="tag b">En curso</span>':S.user==='coach'&&(D.seen[S.cid]||{})[k]&&!L.coach?'<span class="ok" style="margin-left:6px">✓ Visto</span>':!L.coach?'<span class="tag">Sin revisar</span>':''}${L.coach&&(S.user!=='coach'||S.view==='client')?'<span class="tag b">💬 Respuesta</span>':''}${r.prs?`<span class="tag">${r.prs} récord${r.prs>1?'s':''}</span>`:''}<br><span class="sub">${r.done}/${r.total} series · Sueño ${L.sleep||'–'}/5 · Energía ${L.energy||'–'}/5${L.final?' · “'+esc(L.final.slice(0,60))+'”':''}</span></button>`}).join('')}</div>`}
 
 function profV(c){return `<div class="panel"><label class="lbl" for="c-name">Nombre</label><input id="c-name" data-f="cf" data-k="name" value="${esc(c.name)}">
 <label class="lbl" for="c-mail">Correo para entrar</label><input id="c-mail" type="email" value="${esc(c.email)}" readonly>
@@ -669,7 +713,7 @@ function report(key){const L=logs()[key];const[w,d]=key.split('-').map(Number);c
  return{L,w,d,rows,total,done,V,PV,prs,IMP}}
 const pct=(a,b)=>b&&isFinite(b)?Math.round((a-b)/b*100):null;
 const dl=p=>p==null?'–':`<span class="${p>=0?'up':'down'}">${p>0?'+':''}${p}%</span>`;
-function openReport(key){if(S.user==='coach'){const sn=D.seen[S.cid]||(D.seen[S.cid]={});if(!sn[key]){sn[key]=1;save()}}const r=report(key),L=r.L,c=client();const pv=pct(r.V,r.PV);
+function openReport(key){if(S.user==='coach'&&!AR()){const sn=D.seen[S.cid]||(D.seen[S.cid]={});if(!sn[key]){sn[key]=1;save()}}const r=report(key),L=r.L,c=client();const pv=pct(r.V,r.PV);
  $('#sheetIn').innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">Reporte · Semana ${r.w+1} · Día ${r.d+1}</h2><button class="mini" data-act="close" aria-label="Cerrar">✕</button></div>
 <p class="sub">${esc(c.name)} · ${datef(L.date)}</p>
 <div class="kpis"><div><b>${r.done}/${r.total}</b><span>Series hechas</span></div><div><b>${Math.round(r.V).toLocaleString('es')} kg</b><span>Volumen total ${pv!=null?'· '+dl(pv)+' vs anterior':''}</span></div><div><b>${r.prs}</b><span>Récords nuevos</span></div><div><b>${r.IMP}</b><span>Series mejoradas</span></div><div><b>${L.sleep||'–'} / ${L.energy||'–'}</b><span>Sueño / Energía</span></div></div>
@@ -701,13 +745,18 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  case'login_old':S.user=b.dataset.u==='coach'?'coach':'client';S.view=null;if(S.user==='client'){S.cid=b.dataset.u;S.ctab='train';const P=prog();let f=landing();if(f){S.w=f[0];S.d=f[1]}}break;
  case'logout':SB&&SB.auth.signOut().finally(()=>{try{if(!dirty)localStorage.removeItem(LKEY())}catch(e){}location.reload()});return;
  case'back':S.view=null;$('#timer').hidden=true;break;
- case'asclient':{S.view='client';S.ctab='train';const P=prog();let f=landing();if(f){S.w=f[0];S.d=f[1]}break}
+ case'asclient':S.arch=null;{S.view='client';S.ctab='train';const P=prog();let f=landing();if(f){S.w=f[0];S.d=f[1]}break}
  case'cw':S.w=+v;S.d=Math.min(S.d,P[S.w].length-1);break;
  case'cd':S.d=+v;break;
  case'pw':S.pw=+v;S.pd=Math.min(S.pd,P[S.pw].length-1);break;
  case'pd':S.pd=+v;break;
- case'pick':S.cid=v;break;
- case'tab':S.tab=v;break;
+ case'pick':S.cid=v;S.arch=null;break;
+ case'arch':S.arch=v===''?null:+v;S.atab=S.atab||'logs';window.scrollTo(0,0);break;
+ case'atab':S.atab=v;break;
+ case'rwk':S.rw=+v;break;
+ case'runlog':{const k=b.dataset.k,f=id=>{const el=document.getElementById(id+k);return el?el.value.trim():''};const min=num(f('r-min-')),km=num(f('r-km-'));if(!min&&!km){toast('Cargá el tiempo o la distancia');return}const C=cardio();const old=C.find(z=>z.run===k);const rec={id:old?old.id:uid(),type:'Running',date:f('r-date-')||new Date().toISOString().slice(0,10),min:min||'',km:km||'',hr:f('r-hr-'),rpe:f('r-rpe-'),note:f('r-note-'),run:k};if(old)Object.assign(old,rec);else C.push(rec);S.redit=null;save();toast('¡Entreno de running guardado!');break}
+ case'runedit':S.redit=b.dataset.k;break;
+ case'tab':S.tab=v;S.arch=null;break;
  case'ctab':S.ctab=v;break;
  case'calm':S.calM=v;break;
  case'calgo':S.calD=addD(S.calD||ymd(new Date()),+v);break;
@@ -777,7 +826,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  case'replyok':if(isPreview()){toast('Vista previa: solo el alumno puede marcarlo como leído');return}for(const[,L]of newReplies())L.cseen=hashStr(L.coach);save();break;
  case'progok':try{localStorage.setItem('progseen-'+ME.id,S.progChanged)}catch(e){}S.progChanged=null;break;
  case'reload':location.reload();return;
- case'import':{try{const o=JSON.parse($('#imp').value);if(!o||!(Array.isArray(o.prog)||Array.isArray(o.bodyAdd)||Array.isArray(o.weekDays)))throw 0;if(Array.isArray(o.weekDays)){const P=prog(),w=(+o.week||1)-1;while(P.length<w)P.push(copyWeek(P[P.length-1]||[]));const days=o.weekDays.map(day=>day.map(e=>{const n={kgs:[],rps:[],rirs:[],...e,id:uid()};if(o.kgsFromLast&&!n.noKg){const h=hist(n.name).pop();if(h){const ks=h.sets.map(z=>z.kg);n.kgs=Array.from({length:+n.sets},(_,j)=>String(ks[j]??ks[ks.length-1]??''))}}return n}));P[w]=days;for(const k of Object.keys(logs()))if(+k.split('-')[0]===w&&!logs()[k].done)delete logs()[k];save();toast('Semana '+(w+1)+' reemplazada');S.tab='prog';S.pw=w;S.pd=0;break}if(Array.isArray(o.bodyAdd)){const B=D.body[S.cid]||(D.body[S.cid]=[]);let n=0;for(const r of o.bodyAdd){if(B.some(b=>b.kind===r.kind&&b.date===r.date))continue;B.push({photos:[],...r,id:uid()});n++}if(!o.prog){save();toast(n+' registros agregados');S.tab='body';break}}D.prog[S.cid]=o.prog;if(o.logs)D.logs[S.cid]=o.logs;if(o.body)D.body[S.cid]=o.body;if(o.cardio)D.cardio[S.cid]=o.cardio;if(o.notes)D.notes[S.cid]=o.notes;save();toast('Datos importados');S.tab='prog'}catch(e){toast('Ese texto no es válido')}break}
+ case'import':{try{const o=JSON.parse($('#imp').value);if(!o||!(Array.isArray(o.prog)||Array.isArray(o.bodyAdd)||Array.isArray(o.weekDays)||o.run))throw 0;if(o.run&&!o.prog){D.run[S.cid]=o.run;save();toast('Plan de running cargado');S.tab='run';break}if(o.run)D.run[S.cid]=o.run;if(Array.isArray(o.weekDays)){const P=prog(),w=(+o.week||1)-1;while(P.length<w)P.push(copyWeek(P[P.length-1]||[]));const days=o.weekDays.map(day=>day.map(e=>{const n={kgs:[],rps:[],rirs:[],...e,id:uid()};if(o.kgsFromLast&&!n.noKg){const h=hist(n.name).pop();if(h){const ks=h.sets.map(z=>z.kg);n.kgs=Array.from({length:+n.sets},(_,j)=>String(ks[j]??ks[ks.length-1]??''))}}return n}));P[w]=days;for(const k of Object.keys(logs()))if(+k.split('-')[0]===w&&!logs()[k].done)delete logs()[k];save();toast('Semana '+(w+1)+' reemplazada');S.tab='prog';S.pw=w;S.pd=0;break}if(Array.isArray(o.bodyAdd)){const B=D.body[S.cid]||(D.body[S.cid]=[]);let n=0;for(const r of o.bodyAdd){if(B.some(b=>b.kind===r.kind&&b.date===r.date))continue;B.push({photos:[],...r,id:uid()});n++}if(!o.prog){save();toast(n+' registros agregados');S.tab='body';break}}if(o.fromLast)fromLast(o.prog);if(o.archive)archiveNow(o.archive);D.prog[S.cid]=o.prog;if(o.logs)D.logs[S.cid]=o.logs;if(o.body)D.body[S.cid]=o.body;if(o.cardio)D.cardio[S.cid]=o.cardio;if(o.notes)D.notes[S.cid]=o.notes;save();toast(o.archive?'Plan nuevo cargado. El anterior quedó en Registros → Planes anteriores':'Datos importados');S.tab='prog';S.pw=0;S.pd=0}catch(e){toast('Ese texto no es válido')}break}
  default:return}
  render()});
 
