@@ -323,15 +323,13 @@ function hist(name,exceptKey){const nm=norm(name),out=[];for(const[k,L]of Object
 const prevOf=(name,key)=>hist(name,key).filter(h=>h.o<ord(key)).pop();
 const bestEver=(name,key,before)=>bestOf(hist(name,key).filter(h=>!before||h.o<ord(key)).flatMap(h=>h.sets));
 const hasData=L=>!!L&&(Object.values(L.ex||{}).some(x=>x.sets.some(z=>z.done||z.kg||z.reps))||!!L.pre||!!L.final||!!L.sleep);
-// Qué día le toca: el siguiente (en el orden del plan) al último entreno que hizo. Un entreno de un día anterior
-// con series cargadas cuenta como hecho aunque se haya olvidado de tocar "Finalizar"; uno de hoy sin terminar se continúa.
-function landing(){const P=prog()||[];const today=new Date().toISOString().slice(0,10);const E=Object.entries(logs()).filter(([k,L])=>{const[w,d]=k.split('-').map(Number);return L&&P[w]&&P[w][d]});
- const did=L=>L.done||(hasData(L)&&L.date&&L.date<today);
- const ip=E.filter(([k,L])=>!L.done&&hasData(L)&&!did(L)).sort((a,b)=>ord(b[0])-ord(a[0]))[0];if(ip)return ip[0].split('-').map(Number);
- const D=E.filter(([k,L])=>did(L)).sort((a,b)=>((a[1].date||'')<(b[1].date||'')?-1:(a[1].date||'')>(b[1].date||'')?1:ord(a[0])-ord(b[0])));
- const seq=[];for(let w=0;w<P.length;w++)for(let d=0;d<P[w].length;d++)seq.push([w,d]);const isDone=([w,d])=>{const L=logs()[w+'-'+d];return!!(L&&did(L))};
- const last=D.length?D[D.length-1][0].split('-').map(Number):null;const st=last?seq.findIndex(([w,d])=>w===last[0]&&d===last[1])+1:0;
- for(let i=st;i<seq.length;i++)if(!isDone(seq[i]))return seq[i];for(let i=0;i<seq.length;i++)if(!isDone(seq[i]))return seq[i];return null}
+// Qué día le toca: siempre el que sigue (en el orden del plan) al más avanzado que tenga algo cargado, finalizado o no.
+// Si ese último es de hoy y no lo finalizó, se continúa. Así las fechas o los días sueltos sin finalizar no confunden.
+function landing(){const P=prog()||[];const today=new Date().toISOString().slice(0,10);
+ const seq=[];for(let w=0;w<P.length;w++)for(let d=0;d<P[w].length;d++)seq.push([w,d]);if(!seq.length)return null;
+ let li=-1;seq.forEach(([w,d],i)=>{const L=logs()[w+'-'+d];if(L&&(L.done||hasData(L)))li=i});
+ if(li<0)return seq[0];const[w,d]=seq[li],L=logs()[w+'-'+d];if(!L.done&&(!L.date||L.date>=today))return seq[li];
+ return li+1<seq.length?seq[li+1]:null}
 function getLog(key,create){let L=logs()[key];if(!L&&create){const[w,d]=key.split('-').map(Number);L=logs()[key]={date:new Date().toISOString().slice(0,10),sleep:0,energy:0,pre:'',final:'',coach:'',done:false,ex:{}}}return L}
 function exLog(L,e){let x=L.ex[e.id];if(!x)x=L.ex[e.id]={name:e.name,note:'',sets:[]};while(x.sets.length<nSets(e,x))x.sets.push({kg:'',reps:'',done:false});x.name=x.swap||e.name;return x}
 // Series con repeticiones cargadas pero sin tocar ✓: al terminar el entrenamiento se cuentan como hechas
