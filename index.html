@@ -512,9 +512,9 @@ ${e.kind==='cardio'?`<p class="sub" style="margin:8px 0 4px">🏃 Bloque de card
 
 // Plan nuevo con las marcas del anterior: por nombre de ejercicio copia descanso, RIR, video e indicación
 // (si el plan nuevo no los trae) y deja como objetivo de la semana 1 los kilos de la última vez.
-function fromLast(P){const old={};for(const wk of prog())for(const day of wk||[])for(const e of day||[])old[norm(e.name)]=e;
+function fromLast(P){const old={},vids=vidMap();for(const wk of prog())for(const day of wk||[])for(const e of day||[])old[norm(e.name)]=e;
  for(let w=0;w<P.length;w++)for(const day of P[w])for(const e of day){const o=old[norm(e.prevName||e.name)];if(o){for(const k of['rest','rir','video','note'])if(e[k]==null)e[k]=o[k];if(e.askRir==null&&o.askRir)e.askRir=true}
-  for(const k of['rest','rir','video','note'])if(e[k]==null)e[k]=k==='rest'?90:'';
+  if(!e.video&&vids[norm(e.prevName||e.name)])e.video=vids[norm(e.prevName||e.name)];for(const k of['rest','rir','video','note'])if(e[k]==null)e[k]=k==='rest'?90:'';
   if(w===0&&!e.noKg&&!(e.kgs||[]).some(Boolean)){const h=hist(e.prevName||e.name).pop();if(h){const ks=h.sets.map(z=>z.kg);e.kgs=Array.from({length:+e.sets},(_,j)=>String(ks[j]??ks[ks.length-1]??''))}}
   delete e.prevName;e.kgs=e.kgs||[];e.rps=e.rps||[];e.rirs=e.rirs||[];e.id=e.id||uid()}}
 function archiveNow(name){const LG=logs(),done=Object.values(LG).filter(L=>L&&L.done&&L.date).map(L=>L.date).sort();
@@ -525,8 +525,11 @@ function archListV(){const A=(D.arch||{})[S.cid]||[];if(!A.length)return'';
 function marksV(){const by={};for(const[k,L]of Object.entries(logs())){if(!L.done)continue;for(const x of Object.values(L.ex||{})){if(x.cardio)continue;const sets=(x.sets||[]).filter(z=>z.done&&z.reps!=='');if(!sets.length)continue;const N=(x.swap||x.name||'').trim();const b=sets.reduce((m,z)=>!m||e1rm(z)>e1rm(m)?z:m,null);const r=by[N]||(by[N]={n:N,o:[]});r.o.push({o:ord(k),date:L.date,b})}}
  const R=Object.values(by).map(r=>{r.o.sort((a,b)=>a.o-b.o);r.f=r.o[0];r.l=r.o[r.o.length-1];r.best=r.o.reduce((m,z)=>!m||e1rm(z.b)>e1rm(m.b)?z:m,null);return r}).sort((a,b)=>a.n.localeCompare(b.n));if(!R.length)return'';
  return `<h2 style="margin-top:18px">Marcas por ejercicio</h2><p class="sub">Primera y última vez que lo hizo en este plan, y su mejor serie.</p><div class="scroll"><table class="stack"><thead><tr><th>Ejercicio</th><th>Primera</th><th>Última</th><th>Mejor serie</th><th class="n">Cambio</th></tr></thead><tbody>${R.map(r=>{const c=r.o.length>1?pctc(e1rm(r.f.b),e1rm(r.l.b)):null;return `<tr><td data-l="Ejercicio"><b>${esc(r.n)}</b></td><td data-l="Primera">${esc(setStr(r.f.b))} <span class="sub">${datef(r.f.date)}</span></td><td data-l="Última">${esc(setStr(r.l.b))} <span class="sub">${datef(r.l.date)}</span></td><td data-l="Mejor serie"><b>${esc(setStr(r.best.b))}</b> <span class="sub">${datef(r.best.date)}</span></td><td class="n" data-l="Cambio">${c===null?'–':pctf(c)}</td></tr>`}).join('')}</tbody></table></div>`}
+// Videos por nombre de ejercicio, del plan actual y de los planes anteriores (el más reciente gana)
+function vidMap(){const m={};const add=P=>{for(const wk of P||[])for(const day of wk||[])for(const e of day||[])if(e&&e.video&&!m[norm(e.name)])m[norm(e.name)]=e.video};add(D.prog[S.cid]);for(const a of(D.arch||{})[S.cid]||[])add(a.prog);return m}
+function copyVids(){const m=vidMap(),P=D.prog[S.cid]||[];let n=0;const miss=new Set();for(const wk of P)for(const day of wk||[])for(const e of day||[]){if(e.video||e.kind==='cardio')continue;const v=m[norm(e.name)];if(v){e.video=v;n++}else miss.add(e.name)}return{n,miss:[...miss]}}
 function archV(){const a=AR();const n=Object.values(a.logs||{}).filter(L=>L.done).length;const t=S.atab||'logs';
- return `<div class="coach" style="margin:14px 0;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span>📦 Estás viendo un <b>plan anterior</b>: ${esc(a.name)}${a.from?' ('+datef(a.from)+'/'+a.from.slice(2,4)+' – '+datef(a.to)+'/'+a.to.slice(2,4)+')':''} · ${n} entrenamientos.<br><span class="sub">Es solo un registro: el alumno ya no lo ve como plan activo.</span></span><button class="btn" data-act="arch" data-v="">Volver al plan actual</button></div>
+ return `<div class="coach" style="margin:14px 0;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span>📦 Estás viendo un <b>plan anterior</b>: ${esc(a.name)}${a.from?' ('+datef(a.from)+'/'+a.from.slice(2,4)+' – '+datef(a.to)+'/'+a.to.slice(2,4)+')':''} · ${n} entrenamientos.<br><span class="sub">Es solo un registro: el alumno ya no lo ve como plan activo.</span></span><div class="row" style="gap:8px"><button class="btn alt" data-act="archvid">🎥 Pasar videos al plan actual</button><button class="btn" data-act="arch" data-v="">Volver al plan actual</button></div></div>${S.vidMiss&&S.vidMiss.length?`<p class="note" style="margin:-4px 0 12px">Sin video en el plan anterior (cargalos a mano en Programa): ${S.vidMiss.map(esc).join(', ')}.</p>`:''}
 <div class="chips"><button class="chip ${t==='logs'?'on':''}" data-act="atab" data-v="logs">Registros</button><button class="chip ${t==='marks'?'on':''}" data-act="atab" data-v="marks">Marcas</button><button class="chip ${t==='prog'?'on':''}" data-act="atab" data-v="prog">Progreso</button></div>
 ${t==='marks'?marksV():t==='prog'?trainProgV()||'<p class="sub">Sin datos.</p>':logsV()}`}
 // Plan de running (lo carga el entrenador por importación; lo que hace el alumno se guarda en Otros entrenos)
@@ -782,8 +785,9 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
  case'pw':S.pw=+v;S.pd=Math.min(S.pd,P[S.pw].length-1);break;
  case'pd':S.pd=+v;break;
  case'pick':S.cid=v;S.arch=null;break;
- case'arch':S.arch=v===''?null:+v;S.atab=S.atab||'logs';window.scrollTo(0,0);break;
+ case'arch':S.vidMiss=null;S.arch=v===''?null:+v;S.atab=S.atab||'logs';window.scrollTo(0,0);break;
  case'atab':S.atab=v;break;
+ case'archvid':{const r=copyVids();S.vidMiss=r.miss;save();toast(r.n?`Listo: se agregó el video en ${r.n} ejercicio${r.n>1?'s':''} del plan actual`:'No había videos para pasar: el plan actual ya los tiene o los nombres no coinciden');break}
  case'rwk':S.rw=+v;break;
  case'runlog':{const k=b.dataset.k,f=id=>{const el=document.getElementById(id+k);return el?el.value.trim():''};const min=num(f('r-min-')),km=num(f('r-km-'));const C=cardio();const old=C.find(z=>z.run===k);const rec={id:old?old.id:uid(),type:'Running',date:f('r-date-')||new Date().toISOString().slice(0,10),min:min||'',km:km||'',hr:f('r-hr-'),rpe:f('r-rpe-'),note:f('r-note-'),run:k};if(old)Object.assign(old,rec);else C.push(rec);S.redit=null;save();toast(S.user==='coach'&&S.view!=='client'?'Guardado':'¡Completado! Tu entrenador ya lo puede ver');break}
  case'dietsave':{const t=$('#diet-text').value.trim();D.diet[S.cid]=t?{text:t,updated:new Date().toISOString().slice(0,10)}:null;save();toast(t?'Plan de alimentación guardado':'Plan quitado');break}
